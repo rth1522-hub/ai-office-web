@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI 비서실 · 뮤즈 & 피클</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="config.js"></script>
+</head>
+<body>
+  <!-- Google Login Gate -->
+  <main id="login-gate" class="gate">
+    <div class="gate-card">
+      <div class="gate-badge">AI OFFICE</div>
+      <h1>내 AI 비서실</h1>
+      <p>메타 뮤즈와 피클 AI가 한 대화방에서 협업합니다.<br />허용된 Google 계정으로 로그인하세요.</p>
+      <div id="g_id_signin" class="gsi-wrap"></div>
+      <p id="login-error" class="err-msg hidden"></p>
+    </div>
+  </main>
+
+  <!-- Main App -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">AI 비서실</div>
+          <div class="brand-sub" id="user-email"></div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-refresh" class="icon-btn" title="새로고침">↻</button>
+        <button id="btn-logout" class="text-btn">로그아웃</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="direct">비서실 지시</button>
+      <button class="tab" data-tab="room">에이전트 채팅방</button>
+    </nav>
+
+    <!-- Tab 1: Direct Order (1회 질문, 25s polling + immediate ack) -->
+    <section id="tab-direct" class="panel active">
+      <div class="direct-controls">
+        <label class="seg-label">대상 선택</label>
+        <div class="seg-group" id="target-group">
+          <button class="seg active" data-target="agent-room">메타 뮤즈</button>
+          <button class="seg" data-target="pickle">피클 AI</button>
+        </div>
+      </div>
+      <div id="direct-list" class="direct-list"></div>
+      <form id="direct-form" class="composer">
+        <input id="direct-input" type="text" placeholder="선택한 비서에게 1회 지시 보내기..." required />
+        <button type="submit" class="send-btn">전송</button>
+      </form>
+    </section>
+
+    <!-- Tab 2: Agent Chat Room (28s sync, 3-way bubbles, auto-meeting) -->
+    <section id="tab-room" class="panel">
+      <div class="room-toolbar">
+        <span id="room-status" class="status-pill">연결됨</span>
+        <div class="room-actions">
+          <button id="btn-clear-view" class="mini-btn">화면 정리</button>
+          <button id="btn-restore-view" class="mini-btn hidden">되돌리기</button>
+        </div>
+      </div>
+
+      <div id="chat-feed" class="chat-feed"></div>
+
+      <div class="composer-wrap">
+        <div class="mode-bar">
+          <div class="mode-toggle">
+            <button type="button" class="mode-btn active" data-mode="single">💬 1회 질문</button>
+            <button type="button" class="mode-btn" data-mode="meeting">🤝 자동 회의</button>
+          </div>
+          <div id="turn-pills" class="turn-pills hidden">
+            <button type="button" class="pill active" data-turns="4">4턴</button>
+            <button type="button" class="pill" data-turns="6">6턴</button>
+            <button type="button" class="pill" data-turns="8">8턴</button>
+          </div>
+        </div>
+        <div id="mode-hint" class="mode-hint">메타 뮤즈에게 1회 질문을 보냅니다.</div>
+        <form id="room-form" class="composer">
+          <input id="room-input" type="text" placeholder="메시지를 입력하세요..." required />
+          <button type="submit" class="send-btn">전송</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
