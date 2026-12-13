@@ -7,8 +7,8 @@
 
   let directTarget = "agent-room";
   let mode = sessionStorage.getItem(MODE_KEY) || "single";
-  let meetingTurns = parseInt(sessionStorage.getItem(TURNS_KEY) || "4", 10);
-  if (![4, 6, 8].includes(meetingTurns)) meetingTurns = 4;
+  let meetingTurns = parseInt(sessionStorage.getItem(TURNS_KEY) || "3", 10);
+  if (![3, 6, 9].includes(meetingTurns)) meetingTurns = 3;
 
   let hiddenCutoff = 0;
   let lastItems = [];
@@ -52,7 +52,7 @@
       return;
     }
     root.innerHTML = items.slice().reverse().map((it) => {
-      const who = it.source === "pickle" ? "피클 AI" : "메타 뮤즈";
+      const who = it.source === "pickle" ? "피클 AI" : it.source === "gemini" ? "제미나이" : "메타 뮤즈";
       const status = it.status === "done" ? "답변 완료" : "대기 중";
       return `
         <div class="direct-card">
@@ -95,15 +95,16 @@
           </div>
         `);
       } else {
-        const nextWho = it.source === "pickle" ? "피클AI" : "메타 뮤즈";
+        const nextWho = it.source === "pickle" ? "피클AI" : it.source === "gemini" ? "제미나이" : "메타 뮤즈";
         html.push(`<div class="relay-badge">🤝 회의 ${turn}/${maxT} · ${nextWho}에게 전달 중</div>`);
       }
 
       if (it.status === "done" && it.reply) {
         const isPickle = it.source === "pickle";
-        const cls = isPickle ? "pickle" : "muse";
-        const avatar = isPickle ? "ㅌ" : "M";
-        const name = isPickle ? "피클AI" : "메타 뮤즈";
+        const isGemini = it.source === "gemini";
+        const cls = isPickle ? "pickle" : isGemini ? "gemini" : "muse";
+        const avatar = isPickle ? "ㅌ" : isGemini ? "G" : "M";
+        const name = isPickle ? "피클AI" : isGemini ? "제미나이" : "메타 뮤즈";
         html.push(`
           <div class="msg-row">
             <div class="avatar ${cls}">${avatar}</div>
@@ -164,7 +165,7 @@
     const isMeeting = mode === "meeting";
     $("turn-pills").classList.toggle("hidden", !isMeeting);
     $("mode-hint").textContent = isMeeting
-      ? `메타 뮤즈와 피클AI가 ${meetingTurns}턴 동안 자동 회의를 진행합니다.`
+      ? `메타 뮤즈·피클AI·제미나이가 ${meetingTurns}턴 동안 3자 자동 회의를 진행합니다.`
       : "메타 뮤즈에게 1회 질문을 보냅니다.";
     $("room-input").placeholder = isMeeting
       ? `${meetingTurns}턴 자동 회의 주제를 입력하세요...`

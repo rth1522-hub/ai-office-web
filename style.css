@@ -12,6 +12,9 @@
   --muse-bg: #ede9fe;
   --muse-border: #c4b5fd;
   --muse-text: #3b0764;
+  --gemini-bg: #dbeafe;
+  --gemini-border: #93c5fd;
+  --gemini-text: #1e3a8a;
   --accent: #2563eb;
 }
 @media (prefers-color-scheme: dark) {
@@ -29,6 +32,9 @@
     --muse-bg: #2e1065;
     --muse-border: #8b5cf6;
     --muse-text: #f5f3ff;
+    --gemini-bg: #172554;
+    --gemini-border: #3b82f6;
+    --gemini-text: #eff6ff;
     --accent: #60a5fa;
   }
 }
@@ -126,6 +132,7 @@ html, body {
 }
 .avatar.pickle { background: var(--pickle-bg); color: var(--pickle-text); border: 1px solid var(--pickle-border); }
 .avatar.muse { background: var(--muse-bg); color: var(--muse-text); border: 1px solid var(--muse-border); }
+.avatar.gemini { background: var(--gemini-bg); color: var(--gemini-text); border: 1px solid var(--gemini-border); }
 .msg-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .msg-row.me .msg-col { align-items: flex-end; }
 .sender { font-size: 11.5px; color: var(--muted); font-weight: 600; display: flex; gap: 6px; align-items: center; }
@@ -140,6 +147,7 @@ html, body {
 .bubble.me { background: var(--me-bg); color: var(--me-text); border-bottom-right-radius: 4px; }
 .bubble.pickle { background: var(--pickle-bg); color: var(--pickle-text); border: 1px solid var(--pickle-border); border-top-left-radius: 4px; }
 .bubble.muse { background: var(--muse-bg); color: var(--muse-text); border: 1px solid var(--muse-border); border-top-left-radius: 4px; }
+.bubble.gemini { background: var(--gemini-bg); color: var(--gemini-text); border: 1px solid var(--gemini-border); border-top-left-radius: 4px; }
 
 .relay-badge {
   align-self: center; font-size: 11.5px; color: var(--muted);

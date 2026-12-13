@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>AI 비서실 · 뮤즈 & 피클</title>
+  <title>AI 비서실 · 뮤즈 & 피클 & 제미나이</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="config.js"></script>
@@ -14,7 +14,7 @@
     <div class="gate-card">
       <div class="gate-badge">AI OFFICE</div>
       <h1>내 AI 비서실</h1>
-      <p>메타 뮤즈와 피클 AI가 한 대화방에서 협업합니다.<br />허용된 Google 계정으로 로그인하세요.</p>
+      <p>메타 뮤즈·피클 AI·제미나이가 한 대화방에서 협업합니다.<br />허용된 Google 계정으로 로그인하세요.</p>
       <div id="g_id_signin" class="gsi-wrap"></div>
       <p id="login-error" class="err-msg hidden"></p>
     </div>
@@ -48,6 +48,7 @@
         <div class="seg-group" id="target-group">
           <button class="seg active" data-target="agent-room">메타 뮤즈</button>
           <button class="seg" data-target="pickle">피클 AI</button>
+          <button class="seg" data-target="gemini">제미나이</button>
         </div>
       </div>
       <div id="direct-list" class="direct-list"></div>
@@ -76,9 +77,9 @@
             <button type="button" class="mode-btn" data-mode="meeting">🤝 자동 회의</button>
           </div>
           <div id="turn-pills" class="turn-pills hidden">
-            <button type="button" class="pill active" data-turns="4">4턴</button>
+            <button type="button" class="pill active" data-turns="3">3턴</button>
             <button type="button" class="pill" data-turns="6">6턴</button>
-            <button type="button" class="pill" data-turns="8">8턴</button>
+            <button type="button" class="pill" data-turns="9">9턴</button>
           </div>
         </div>
         <div id="mode-hint" class="mode-hint">메타 뮤즈에게 1회 질문을 보냅니다.</div>
