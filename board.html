@@ -175,10 +175,16 @@ var DATA = [
     title: "종로 관철동 12-7 상가빌딩 (삼일대로15길 20)",
     price: 750,
     priceLabel: "보증금 1억 / 월세 750만원",
+    deposit: 10000,
+    monthlyRent: 750,
+    areaPyeong: 56.4,
+    keyMoney: 0,
     badge: "건축물대장 발급완료",
     specs: [
       ["해당층", "2~5층 (층별 14.1평)"],
-      ["연면적", "85.16평 (281.51㎡)"],
+      ["전용(합계)", "약 56.4평 (연면적 85.16평)"],
+      ["평당 임대료", "약 13.3만원"],
+      ["에쿼티", "약 3.54억원"],
       ["용도", "제2종근린생활시설(사무실)"],
       ["용도지역", "일반상업지역"]
     ],
@@ -221,12 +227,16 @@ var DATA = [
     title: "중구 초동 명보아트홀빌딩 5층 사무실",
     price: 380,
     priceLabel: "보증금 5,000 / 월세 380만원",
+    deposit: 5000,
+    monthlyRent: 380,
+    areaPyeong: 38.2,
+    keyMoney: 0,
     badge: "을지로3가역 도보 3분",
     specs: [
       ["임대면적", "전용 38.2평"],
       ["층수", "5층 / 총 10층"],
-      ["평당임대료", "약 9.9만원"],
-      ["추정 에쿼티", "약 2.2억원"]
+      ["평당 임대료", "약 9.9만원"],
+      ["에쿼티", "약 2.22억원"]
     ],
     station: "을지로3가역 8번 출구 도보 3분",
     address: "서울특별시 중구 초동 18-5 (명보아트홀빌딩)",
@@ -243,12 +253,16 @@ var DATA = [
     title: "종로3가역 통층 사무실 7층",
     price: 420,
     priceLabel: "보증금 6,000 / 월세 420만원",
+    deposit: 6000,
+    monthlyRent: 420,
+    areaPyeong: 41.5,
+    keyMoney: 0,
     badge: "초역세권 통층",
     specs: [
       ["임대면적", "전용 41.5평"],
       ["층수", "7층 / 총 8층"],
-      ["평당임대료", "약 10.1만원"],
-      ["추정 에쿼티", "약 2.5억원"]
+      ["평당 임대료", "약 10.1만원"],
+      ["에쿼티", "약 2.47억원"]
     ],
     station: "종로3가역 14번 출구 도보 1분",
     address: "서울특별시 종로구 종로3가",
@@ -288,16 +302,46 @@ function firstCatWithItems(){
 }
 var state = {cat:firstCatWithItems(), gu:"all", sort:"priceAsc", q:""};
 
-function fmtPrice(it){
-  if(it.priceLabel) return it.priceLabel.replace(/월세 ([\d,]+만)/, '월세 $1');
-  var man = it.price;
+function fmtMan(man){
   if(man >= 10000){
     var eok = man/10000;
     var s = (Math.round(eok*100)/100).toString();
     if(s.indexOf(".")>=0) s = s.replace(/0+$/,"").replace(/\.$/,"");
     return s + "억원";
   }
-  return man.toLocaleString() + "만원";
+  return Math.round(man).toLocaleString() + "만원";
+}
+function fmtPrice(it){
+  if(it.priceLabel) return it.priceLabel.replace(/월세 ([\d,]+만)/, '월세 $1');
+  return fmtMan(it.price);
+}
+function enrichHostelSpecs(it){
+  var specs = (it.specs || []).slice();
+  if(it.cat !== "hostel") return specs;
+  var hasRentPerPyeong = specs.some(function(s){return /평당\s*임대료/.test(s[0]);});
+  var hasEquity = specs.some(function(s){return /에쿼티/.test(s[0]);});
+  var area = Number(it.areaPyeong || 0);
+  var rent = Number(it.monthlyRent || it.price || 0);
+  var deposit = Number(it.deposit || 0);
+
+  if(!hasRentPerPyeong && area > 0 && rent > 0){
+    var rpp = Math.round((rent / area) * 10) / 10;
+    specs.push(["평당 임대료", "약 " + rpp + "만원"]);
+  }
+  if(!hasEquity && area > 0){
+    var baseEq = deposit + Math.round(area * 450);
+    var km = it.keyMoney;
+    var eqStr = "";
+    if(typeof km === "number" && km > 0){
+      eqStr = "약 " + fmtMan(baseEq + km);
+    } else if(it.hasKeyMoney === true || km === "있음" || km === "미정" || km === "별도"){
+      eqStr = "약 " + fmtMan(baseEq) + " + 권리금";
+    } else {
+      eqStr = "약 " + fmtMan(baseEq);
+    }
+    specs.push(["에쿼티", eqStr]);
+  }
+  return specs;
 }
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 function isGood(b){return /상업지역 확인|모든 조건 충족|일반상업지역|중심상업지역|건축물대장 발급완료/.test(b||"");}
@@ -346,7 +390,8 @@ function render(){
     return;
   }
   grid.innerHTML=list.map(function(it){
-    var specs=it.specs.map(function(s){
+    var computedSpecs = enrichHostelSpecs(it);
+    var specs=computedSpecs.map(function(s){
       return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>';
     }).join("");
 
