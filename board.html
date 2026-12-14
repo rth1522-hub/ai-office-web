@@ -93,6 +93,19 @@ h2{margin:0;font-size:17px;letter-spacing:-.01em;line-height:1.35}
 .ledger-info{color:var(--ink);line-height:1.5}
 .ledger-btn{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);text-decoration:none;font-weight:700;font-size:13px;border-radius:8px;padding:6px 12px;width:fit-content}
 
+/* 체크/건물주 연락처 섹션 */
+.memo-box{border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.memo-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.memo-label{font-weight:700;color:var(--muted);white-space:nowrap}
+.chk-group{display:flex;gap:6px}
+.chk-btn{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s}
+.chk-btn.ok.active{background:var(--good-soft);color:var(--good);border-color:var(--good)}
+.chk-btn.no.active{background:rgba(179,53,43,.12);color:var(--price);border-color:var(--price)}
+.phone-wrap{display:flex;align-items:center;gap:6px;flex:1;min-width:160px;justify-content:flex-end}
+.phone-input{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:5px 9px;font-size:13px;width:140px;max-width:100%;font-family:inherit}
+.phone-input:focus{outline:none;border-color:var(--accent)}
+.tel-btn{text-decoration:none;background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+
 .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:6px}
 .foot-actions{display:flex;align-items:center;gap:6px}
 .delbtn{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-weight:600}
@@ -417,6 +430,30 @@ function renderCatSeg(){
   });
 }
 
+function getItemMetaMap(){
+  try { return JSON.parse(localStorage.getItem("board_item_meta") || "{}"); }
+  catch(e){ return {}; }
+}
+function setItemMeta(id, patch){
+  var map = getItemMetaMap();
+  var cur = map[id] || {};
+  for(var k in patch) cur[k] = patch[k];
+  map[id] = cur;
+  localStorage.setItem("board_item_meta", JSON.stringify(map));
+}
+function toggleCheckMeta(id, field, val){
+  var map = getItemMetaMap();
+  var cur = (map[id] && map[id][field]) || "";
+  var next = (cur === val) ? "" : val;
+  var patch = {};
+  patch[field] = next;
+  setItemMeta(id, patch);
+  render();
+}
+function savePhoneMeta(id, val){
+  setItemMeta(id, {ownerPhone: val.trim()});
+}
+
 function render(){
   DATA = filterDeleted(DATA);
   renderTabs();
@@ -463,6 +500,39 @@ function render(){
       ledgerHtml = '<div class="ledger-box"><div class="ledger-info" style="color:var(--muted)">⏳ '+esc(it.ledgerSummary)+'</div></div>';
     }
 
+    var metaMap = getItemMetaMap();
+    var m = metaMap[it.id] || {};
+    var hostelVal = m.hostelOk !== undefined ? m.hostelOk : (it.hostelOk || "");
+    var evictionVal = m.evictionOk !== undefined ? m.evictionOk : (it.evictionOk || "");
+    var phoneVal = m.ownerPhone !== undefined ? m.ownerPhone : (it.ownerPhone || "");
+
+    var checkRowHtml = "";
+    if(it.cat === "hostel"){
+      checkRowHtml = '<div class="memo-row">'
+        + '<span class="memo-label">🏨 호스텔 가능 여부</span>'
+        + '<div class="chk-group">'
+        + '<button type="button" class="chk-btn ok'+(hostelVal==="yes"?" active":"")+'" onclick="toggleCheckMeta(\''+esc(it.id)+'\',\'hostelOk\',\'yes\')">가능</button>'
+        + '<button type="button" class="chk-btn no'+(hostelVal==="no"?" active":"")+'" onclick="toggleCheckMeta(\''+esc(it.id)+'\',\'hostelOk\',\'no\')">불가능</button>'
+        + '</div></div>';
+    } else if(it.cat === "building"){
+      checkRowHtml = '<div class="memo-row">'
+        + '<span class="memo-label">🔑 명도 가능 여부</span>'
+        + '<div class="chk-group">'
+        + '<button type="button" class="chk-btn ok'+(evictionVal==="yes"?" active":"")+'" onclick="toggleCheckMeta(\''+esc(it.id)+'\',\'evictionOk\',\'yes\')">가능</button>'
+        + '<button type="button" class="chk-btn no'+(evictionVal==="no"?" active":"")+'" onclick="toggleCheckMeta(\''+esc(it.id)+'\',\'evictionOk\',\'no\')">불가능</button>'
+        + '</div></div>';
+    }
+
+    var cleanTel = phoneVal.replace(/[^0-9+]/g, "");
+    var memoHtml = '<div class="memo-box">'
+      + checkRowHtml
+      + '<div class="memo-row">'
+      + '<span class="memo-label">📞 건물주 연락처</span>'
+      + '<div class="phone-wrap">'
+      + '<input type="tel" class="phone-input" value="'+esc(phoneVal)+'" placeholder="010-0000-0000" oninput="savePhoneMeta(\''+esc(it.id)+'\', this.value)" onchange="render()">'
+      + (cleanTel ? '<a class="tel-btn" href="tel:'+esc(cleanTel)+'">전화</a>' : '')
+      + '</div></div></div>';
+
     return '<article class="card" id="card-'+esc(it.id)+'">'
       + '<div class="top"><span class="gu">'+esc(it.gu)+'</span>'
       + '<div style="display:flex;align-items:center;gap:6px;">'
@@ -477,6 +547,7 @@ function render(){
       + (it.station?'<div class="station">가까운 역 · '+esc(it.station)+'</div>':'')
       + (it.note?'<p class="note">'+esc(it.note)+'</p>':'')
       + ledgerHtml
+      + memoHtml
       + '<div class="foot"><span class="date">'+esc(it.date||"")+'</span>'
       + '<div class="foot-actions">'
       + (it.link ? '<a class="linkbtn" href="'+esc(it.link)+'" target="_blank" rel="noopener">네이버부동산 보기 ↗</a>' : '')
