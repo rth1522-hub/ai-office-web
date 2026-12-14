@@ -94,6 +94,9 @@ h2{margin:0;font-size:17px;letter-spacing:-.01em;line-height:1.35}
 .ledger-btn{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);text-decoration:none;font-weight:700;font-size:13px;border-radius:8px;padding:6px 12px;width:fit-content}
 
 .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:6px}
+.foot-actions{display:flex;align-items:center;gap:6px}
+.delbtn{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-weight:600}
+.delbtn:hover{color:var(--price);border-color:var(--price);background:rgba(179,53,43,.06)}
 .date{font-size:12px;color:var(--muted)}
 .linkbtn{background:var(--accent);color:#fff;text-decoration:none;font-weight:700;font-size:14px;
   border-radius:10px;padding:10px 16px;min-height:40px;display:inline-flex;align-items:center}
@@ -342,9 +345,12 @@ function render(){
       ledgerHtml = '<div class="ledger-box"><div class="ledger-info" style="color:var(--muted)">⏳ '+esc(it.ledgerSummary)+'</div></div>';
     }
 
-    return '<article class="card">'
+    return '<article class="card" id="card-'+esc(it.id)+'">'
       + '<div class="top"><span class="gu">'+esc(it.gu)+'</span>'
+      + '<div style="display:flex;align-items:center;gap:6px;">'
       + (it.badge?'<span class="badge'+(isGood(it.badge)?' good':'')+'">'+esc(it.badge)+'</span>':'')
+      + '<button class="delbtn" onclick="deleteItem(\''+esc(it.id)+'\')" title="이 매물 보드에서 삭제">삭제</button>'
+      + '</div>'
       + '</div>'
       + '<h2>'+esc(it.title)+'</h2>'
       + '<div class="price">'+esc(fmtPrice(it))+'</div>'
@@ -354,13 +360,36 @@ function render(){
       + (it.note?'<p class="note">'+esc(it.note)+'</p>':'')
       + ledgerHtml
       + '<div class="foot"><span class="date">'+esc(it.date||"")+'</span>'
+      + '<div class="foot-actions">'
       + (it.link ? '<a class="linkbtn" href="'+esc(it.link)+'" target="_blank" rel="noopener">네이버부동산 보기 ↗</a>' : '')
+      + '</div>'
       + '</div>'
       + '</article>';
   }).join("");
 }
 
-// 세움터 건축물대장 발급 요청 처리
+// 매물 삭제 처리
+async function deleteItem(id){
+  if(!confirm("이 매물을 보드에서 삭제할까요?")) return;
+  
+  // 로컬 스토리지 삭제 목록 관리
+  var deletedIds = JSON.parse(localStorage.getItem("board_deleted_ids") || "[]");
+  if(deletedIds.indexOf(id) < 0) deletedIds.push(id);
+  localStorage.setItem("board_deleted_ids", JSON.stringify(deletedIds));
+
+  // 로컬 데이터에서 제외
+  DATA = DATA.filter(function(x){return x.id !== id;});
+  renderStats();
+  render();
+
+  // 서버 동기화
+  try {
+    await fetch(RELAY_URL + "/api/board/items/" + encodeURIComponent(id), {method: "DELETE"});
+  } catch(e){
+    // 조용히 통과
+  }
+}
+
 async function handleRequestLedger(e){
   e.preventDefault();
   var addr = document.getElementById("reqAddress").value.trim();
@@ -456,12 +485,13 @@ async function handleRequestLedger(e){
 // 서버 연동 데이터 불러오기
 async function syncFromRelay(){
   try {
+    var deletedIds = new Set(JSON.parse(localStorage.getItem("board_deleted_ids") || "[]"));
     var res = await fetch(RELAY_URL + "/api/board/data");
     var json = await res.json();
     if(json.ok && json.data && json.data.items && json.data.items.length){
-      // 서버 아이템 병합
       var serverIds = new Set(json.data.items.map(function(x){return x.id;}));
       DATA = json.data.items.concat(DATA.filter(function(x){return !serverIds.has(x.id);}));
+      DATA = DATA.filter(function(x){return !deletedIds.has(x.id);});
       renderStats();
       render();
     }
