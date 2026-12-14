@@ -83,8 +83,10 @@ h2{margin:0;font-size:17px;letter-spacing:-.01em;line-height:1.35}
 .specs dt{color:var(--muted);white-space:nowrap}
 .specs dd{margin:0;font-weight:600;text-align:right}
 .station{font-size:13.5px;font-weight:600}
-.addr{font-size:13px;color:var(--muted);background:rgba(0,0,0,.03);padding:4px 8px;border-radius:6px;word-break:break-all}
+.addr{font-size:13px;color:var(--muted);background:rgba(0,0,0,.03);padding:4px 8px;border-radius:6px;display:flex;align-items:center;gap:6px}
 @media (prefers-color-scheme: dark){.addr{background:rgba(255,255,255,.05);}}
+.addr-input{border:none;background:transparent;color:var(--ink);font-size:13px;font-family:inherit;width:100%;padding:2px 4px;border-radius:4px}
+.addr-input:focus{outline:none;background:var(--surface);box-shadow:0 0 0 1px var(--accent)}
 .note{font-size:13px;color:var(--muted);line-height:1.55;margin:0}
 
 /* 대장 섹션 */
@@ -453,6 +455,14 @@ function toggleCheckMeta(id, field, val){
 function savePhoneMeta(id, val){
   setItemMeta(id, {ownerPhone: val.trim()});
 }
+function saveAddressMeta(id, val){
+  setItemMeta(id, {address: val.trim()});
+}
+function getEffectiveAddress(it){
+  var map = getItemMetaMap();
+  var m = map[it.id] || {};
+  return m.address !== undefined ? m.address : (it.address || "");
+}
 
 function render(){
   DATA = filterDeleted(DATA);
@@ -468,7 +478,7 @@ function render(){
   if(state.q){
     var q=state.q.toLowerCase();
     list=list.filter(function(i){
-      return (i.title+" "+i.gu+" "+(i.station||"")+" "+(i.address||"")+" "+(i.note||"")).toLowerCase().indexOf(q)>=0;
+      return (i.title+" "+i.gu+" "+(i.station||"")+" "+getEffectiveAddress(i)+" "+(i.note||"")).toLowerCase().indexOf(q)>=0;
     });
   }
   if(state.sort==="rankAsc") list=list.slice().sort(function(a,b){
@@ -505,6 +515,7 @@ function render(){
     var hostelVal = m.hostelOk !== undefined ? m.hostelOk : (it.hostelOk || "");
     var evictionVal = m.evictionOk !== undefined ? m.evictionOk : (it.evictionOk || "");
     var phoneVal = m.ownerPhone !== undefined ? m.ownerPhone : (it.ownerPhone || "");
+    var addrVal = m.address !== undefined ? m.address : (it.address || "");
 
     var checkRowHtml = "";
     if(it.cat === "hostel"){
@@ -542,7 +553,7 @@ function render(){
       + '</div>'
       + '<h2>'+esc(it.title)+'</h2>'
       + '<div class="price">'+esc(fmtPrice(it))+'</div>'
-      + (it.address ? '<div class="addr">📍 '+esc(it.address)+'</div>' : '')
+      + '<div class="addr">📍 <input type="text" class="addr-input" value="'+esc(addrVal)+'" placeholder="매물 주소 입력 또는 수정" oninput="saveAddressMeta(\''+esc(it.id)+'\', this.value)"></div>'
       + '<dl class="specs">'+specs+'</dl>'
       + (it.station?'<div class="station">가까운 역 · '+esc(it.station)+'</div>':'')
       + (it.note?'<p class="note">'+esc(it.note)+'</p>':'')
