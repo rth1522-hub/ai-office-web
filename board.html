@@ -92,6 +92,14 @@ h2{margin:0;font-size:17px;letter-spacing:-.01em;line-height:1.35}
 .addr-ledger-btn.done{background:var(--price);color:#fff}
 .addr-ledger-btn:disabled{opacity:.6;cursor:wait}
 @media (prefers-color-scheme: dark){.addr-ledger-btn{color:#06222a}.addr-ledger-btn.requested{color:var(--warn)}.addr-ledger-btn.done{color:#fff}}
+.flyer-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.photo-upload-btn{border:1px dashed var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-size:12px;font-weight:700;line-height:1;min-height:40px;height:40px;border-radius:6px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;flex:1;min-width:120px}
+.photo-upload-btn.has-files{border-style:solid;border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.flyer-btn{border:none;background:var(--accent);color:#fff;font-family:inherit;font-size:12px;font-weight:700;line-height:1;min-height:40px;height:40px;border-radius:6px;padding:0 14px;cursor:pointer;white-space:nowrap;flex-shrink:0;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.flyer-btn.requested{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
+.flyer-btn.done{background:var(--price);color:#fff}
+.flyer-btn:disabled{opacity:.6;cursor:wait}
+@media (prefers-color-scheme: dark){.flyer-btn{color:#06222a}.flyer-btn.requested{color:var(--warn)}.flyer-btn.done{color:#fff}}
 .note{font-size:13px;color:var(--muted);line-height:1.55;margin:0}
 
 /* 대장 섹션 */
@@ -542,6 +550,29 @@ function render(){
       ledgerBtnHtml = '<button type="button" class="'+ledgerBtnClass+'" id="ledger-btn-'+esc(it.id)+'" onclick="requestLedgerForItem(\''+esc(it.id)+'\')">'+ledgerBtnLabel+'</button>';
     }
 
+    var flyerHtml = "";
+    if(it.id === "req-3c154c8d" || it.flyerJpg){
+      var uploadedCount = (flyerPhotosMap[it.id] || []).length;
+      var isFlyerReq = !!m.flyerRequested && !it.flyerJpg;
+      var uploadLabel = uploadedCount > 0 ? ("📷 사진 " + uploadedCount + "장 선택됨") : "📷 사진 업로드";
+      var uploadClass = "photo-upload-btn" + (uploadedCount > 0 ? " has-files" : "");
+      var flyerBtnHtml = "";
+      if(it.flyerJpg){
+        flyerBtnHtml = '<a class="flyer-btn done" href="'+esc(it.flyerJpg)+'" target="_blank" rel="noopener">매물장</a>';
+      } else {
+        var fCls = "flyer-btn" + (isFlyerReq ? " requested" : "");
+        var fLbl = isFlyerReq ? "⏳ 제작중" : "매물장";
+        flyerBtnHtml = '<button type="button" class="'+fCls+'" id="flyer-btn-'+esc(it.id)+'" onclick="requestFlyerForItem(\''+esc(it.id)+'\')">'+fLbl+'</button>';
+      }
+      flyerHtml = '<div class="flyer-row">'
+        + '<label class="'+uploadClass+'">'
+        + uploadLabel
+        + '<input type="file" accept="image/*" multiple style="display:none" onchange="handleFlyerPhotoSelect(\''+esc(it.id)+'\', this)">'
+        + '</label>'
+        + flyerBtnHtml
+        + '</div>';
+    }
+
     return '<article class="card" id="card-'+esc(it.id)+'">'
       + '<div class="top"><span class="gu">'+esc(it.gu)+'</span>'
       + '<div style="display:flex;align-items:center;gap:6px;">'
@@ -557,6 +588,7 @@ function render(){
       + (it.note?'<p class="note">'+esc(it.note)+'</p>':'')
       + ledgerHtml
       + memoHtml
+      + flyerHtml
       + '<div class="foot"><span class="date">'+esc(it.date||"")+'</span>'
       + '<div class="foot-actions">'
       + (it.link ? '<a class="linkbtn" href="'+esc(it.link)+'" target="_blank" rel="noopener">네이버부동산 보기 ↗</a>' : '')
@@ -564,6 +596,64 @@ function render(){
       + '</div>'
       + '</article>';
   }).join("");
+}
+
+var flyerPhotosMap = {};
+function handleFlyerPhotoSelect(itemId, inputEl){
+  var files = Array.from(inputEl.files || []).slice(0, 4);
+  if(!files.length) return;
+  Promise.all(files.map(function(file){
+    return new Promise(function(resolve){
+      var reader = new FileReader();
+      reader.onload = function(){ resolve(reader.result); };
+      reader.onerror = function(){ resolve(null); };
+      reader.readAsDataURL(file);
+    });
+  })).then(function(list){
+    flyerPhotosMap[itemId] = list.filter(Boolean);
+    render();
+  });
+}
+
+async function requestFlyerForItem(itemId){
+  var photos = flyerPhotosMap[itemId] || [];
+  var btn = document.getElementById("flyer-btn-" + itemId);
+  if(!photos.length){
+    if(btn){
+      btn.textContent = "사진 먼저!";
+      setTimeout(function(){ btn.textContent = "매물장"; }, 1500);
+    }
+    return;
+  }
+  var it = DATA.find(function(x){ return x.id === itemId; }) || {};
+  var addr = getEffectiveAddress(it);
+  if(btn){ btn.disabled = true; btn.textContent = "전송 중…"; }
+  try{
+    var metaMap = getItemMetaMap();
+    var res = await fetch(RELAY_URL + "/api/board/request-flyer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        item_id: itemId,
+        title: it.title || addr,
+        address: addr,
+        photos_base64: photos,
+        item_meta: {
+          priceLabel: it.priceLabel || "",
+          specs: it.specs || [],
+          station: it.station || "",
+          note: it.note || "",
+          ownerPhone: (metaMap[itemId] && metaMap[itemId].ownerPhone) || ""
+        }
+      })
+    });
+    var json = await res.json();
+    if(!json.ok) throw new Error(json.detail || "요청 실패");
+    setItemMeta(itemId, "flyerRequested", json.request.id);
+    render();
+  }catch(e){
+    if(btn){ btn.disabled = false; btn.textContent = "매물장"; }
+  }
 }
 
 // 매물 삭제 처리
