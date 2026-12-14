@@ -88,8 +88,9 @@ h2{margin:0;font-size:17px;letter-spacing:-.01em;line-height:1.35}
 .addr-input{border:none;background:transparent;color:var(--ink);font-size:13px;font-family:inherit;flex:1;min-width:0;padding:2px 4px;border-radius:4px}
 .addr-input:focus{outline:none;background:var(--surface);box-shadow:0 0 0 1px var(--accent)}
 .addr-ledger-btn{border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:5px 9px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.addr-ledger-btn.requested{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
 .addr-ledger-btn:disabled{opacity:.6;cursor:wait}
-@media (prefers-color-scheme: dark){.addr-ledger-btn{color:#06222a}}
+@media (prefers-color-scheme: dark){.addr-ledger-btn{color:#06222a}.addr-ledger-btn.requested{color:var(--warn)}}
 .note{font-size:13px;color:var(--muted);line-height:1.55;margin:0}
 
 /* 대장 섹션 */
@@ -485,6 +486,15 @@ function render(){
       return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>';
     }).join("");
 
+    var metaMap = getItemMetaMap();
+    var m = metaMap[it.id] || {};
+    var hostelVal = m.hostelOk !== undefined ? m.hostelOk : (it.hostelOk || "");
+    var evictionVal = m.evictionOk !== undefined ? m.evictionOk : (it.evictionOk || "");
+    var phoneVal = m.ownerPhone !== undefined ? m.ownerPhone : (it.ownerPhone || "");
+    var addrVal = m.address !== undefined ? m.address : (it.address || "");
+    var reqAddr = m.ledgerRequested || "";
+    var isRequested = !!reqAddr && !it.ledgerPdf;
+
     var ledgerHtml = "";
     if(it.ledgerPdf){
       ledgerHtml = '<div class="ledger-box">'
@@ -492,16 +502,10 @@ function render(){
         + (it.ledgerSummary ? '<div class="ledger-info">'+esc(it.ledgerSummary)+'</div>' : '')
         + '<a class="ledger-btn" href="'+esc(it.ledgerPdf)+'" target="_blank" rel="noopener">📄 대장 PDF 열기 ↗</a>'
         + '</div>';
-    } else if(it.address && it.ledgerSummary){
-      ledgerHtml = '<div class="ledger-box"><div class="ledger-info" style="color:var(--muted)">⏳ '+esc(it.ledgerSummary)+'</div></div>';
+    } else if(isRequested || (it.address && it.ledgerSummary)){
+      var statusText = it.ledgerSummary || ("세움터 대장 발급 요청됨 (" + reqAddr + ") — 피클 AI가 확인 후 올려 드립니다.");
+      ledgerHtml = '<div class="ledger-box"><div class="ledger-info" style="color:var(--warn);font-weight:600">⏳ '+esc(statusText)+'</div></div>';
     }
-
-    var metaMap = getItemMetaMap();
-    var m = metaMap[it.id] || {};
-    var hostelVal = m.hostelOk !== undefined ? m.hostelOk : (it.hostelOk || "");
-    var evictionVal = m.evictionOk !== undefined ? m.evictionOk : (it.evictionOk || "");
-    var phoneVal = m.ownerPhone !== undefined ? m.ownerPhone : (it.ownerPhone || "");
-    var addrVal = m.address !== undefined ? m.address : (it.address || "");
 
     var checkRowHtml = "";
     if(it.cat === "hostel"){
@@ -530,6 +534,9 @@ function render(){
       + (cleanTel ? '<a class="tel-btn" href="tel:'+esc(cleanTel)+'">전화</a>' : '')
       + '</div></div></div>';
 
+    var ledgerBtnClass = "addr-ledger-btn" + (isRequested ? " requested" : "");
+    var ledgerBtnLabel = isRequested ? "⏳ 요청됨" : "건축물대장";
+
     return '<article class="card" id="card-'+esc(it.id)+'">'
       + '<div class="top"><span class="gu">'+esc(it.gu)+'</span>'
       + '<div style="display:flex;align-items:center;gap:6px;">'
@@ -539,7 +546,7 @@ function render(){
       + '</div>'
       + '<h2>'+esc(it.title)+'</h2>'
       + '<div class="price">'+esc(fmtPrice(it))+'</div>'
-      + '<div class="addr">📍 <input type="text" class="addr-input" id="addr-input-'+esc(it.id)+'" value="'+esc(addrVal)+'" placeholder="정확한 매물 주소 입력" oninput="saveAddressMeta(\''+esc(it.id)+'\', this.value)"><button type="button" class="addr-ledger-btn" id="ledger-btn-'+esc(it.id)+'" onclick="requestLedgerForItem(\''+esc(it.id)+'\')">건축물대장</button></div>'
+      + '<div class="addr">📍 <input type="text" class="addr-input" id="addr-input-'+esc(it.id)+'" value="'+esc(addrVal)+'" placeholder="정확한 매물 주소 입력" oninput="saveAddressMeta(\''+esc(it.id)+'\', this.value)"><button type="button" class="'+ledgerBtnClass+'" id="ledger-btn-'+esc(it.id)+'" onclick="requestLedgerForItem(\''+esc(it.id)+'\')">'+ledgerBtnLabel+'</button></div>'
       + '<dl class="specs">'+specs+'</dl>'
       + (it.station?'<div class="station">가까운 역 · '+esc(it.station)+'</div>':'')
       + (it.note?'<p class="note">'+esc(it.note)+'</p>':'')
@@ -588,8 +595,9 @@ async function requestLedgerForItem(id){
     return;
   }
   saveAddressMeta(id, addr);
+  setItemMeta(id, {ledgerRequested: addr});
   var btn = document.getElementById("ledger-btn-" + id);
-  if(btn){ btn.disabled = true; btn.textContent = "요청중..."; }
+  if(btn){ btn.disabled = true; btn.className = "addr-ledger-btn requested"; btn.textContent = "⏳ 요청중..."; }
 
   try {
     var res = await fetch(RELAY_URL + "/api/board/request-ledger", {
