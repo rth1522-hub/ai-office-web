@@ -145,6 +145,7 @@ footer{margin-top:28px;color:var(--muted);font-size:12.5px;line-height:1.7}
       <button data-cat="motel" aria-pressed="false">모텔 매매</button>
     </div>
     <select id="sort" aria-label="정렬">
+      <option value="rankAsc" selected>순위 순 (1순위→4순위)</option>
       <option value="priceAsc">가격 낮은 순</option>
       <option value="priceDesc">가격 높은 순</option>
       <option value="default">정리 순서</option>
@@ -297,7 +298,18 @@ function filterDeleted(arr){
 }
 DATA = filterDeleted(DATA);
 
-var state = {cat:"all", gu:"all", sort:"priceAsc", q:""};
+var state = {cat:"all", gu:"all", sort:"rankAsc", q:""};
+
+function getRankOrder(it){
+  if(typeof it.rank === "number" && it.rank > 0) return it.rank;
+  if(typeof it.priority === "number" && it.priority > 0) return it.priority;
+  var text = [it.badge||"", it.title||"", it.note||""].join(" ");
+  if(Array.isArray(it.specs)){
+    text += " " + it.specs.map(function(s){ return (s[0]||"")+" "+(s[1]||""); }).join(" ");
+  }
+  var m = text.match(/(\d+)\s*순위/);
+  return m ? parseInt(m[1], 10) : 999;
+}
 
 function fmtMan(man){
   if(man >= 10000){
@@ -422,6 +434,11 @@ function render(){
       return (i.title+" "+i.gu+" "+(i.station||"")+" "+(i.address||"")+" "+(i.note||"")).toLowerCase().indexOf(q)>=0;
     });
   }
+  if(state.sort==="rankAsc") list=list.slice().sort(function(a,b){
+    var ra=getRankOrder(a), rb=getRankOrder(b);
+    if(ra!==rb) return ra-rb;
+    return (a.price||0)-(b.price||0);
+  });
   if(state.sort==="priceAsc") list=list.slice().sort(function(a,b){return a.price-b.price;});
   if(state.sort==="priceDesc") list=list.slice().sort(function(a,b){return b.price-a.price;});
   var grid=document.getElementById("grid");
