@@ -266,6 +266,19 @@ var CATS = {
   motel:    {label:"모텔 매매", info:"<b>종로구·중구에서 현재 모텔·숙박시설로 운영 중이거나 숙박 용도인 매매 매물</b>입니다."}
 };
 
+function getDeletedIds(){
+  try {
+    return new Set(JSON.parse(localStorage.getItem("board_deleted_ids") || "[]"));
+  } catch(e){
+    return new Set();
+  }
+}
+function filterDeleted(arr){
+  var del = getDeletedIds();
+  return arr.filter(function(x){return !del.has(x.id);});
+}
+DATA = filterDeleted(DATA);
+
 function firstCatWithItems(){
   var keys = Object.keys(CATS);
   for(var i=0;i<keys.length;i++){
@@ -290,6 +303,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return
 function isGood(b){return /상업지역 확인|모든 조건 충족|일반상업지역|중심상업지역|건축물대장 발급완료/.test(b||"");}
 
 function renderStats(){
+  DATA = filterDeleted(DATA);
   var counts={}; DATA.forEach(function(i){counts[i.cat]=(counts[i.cat]||0)+1;});
   document.getElementById("stats").innerHTML =
     Object.keys(CATS).map(function(k){
@@ -298,6 +312,7 @@ function renderStats(){
 }
 
 function renderTabs(){
+  DATA = filterDeleted(DATA);
   var counts={}; DATA.forEach(function(i){counts[i.cat]=(counts[i.cat]||0)+1;});
   document.getElementById("tabs").innerHTML = Object.keys(CATS).map(function(k){
     return '<button class="tab" role="tab" data-cat="'+k+'" aria-selected="'+(state.cat===k)+'">'
@@ -309,6 +324,7 @@ function renderTabs(){
 }
 
 function render(){
+  DATA = filterDeleted(DATA);
   renderTabs();
   document.getElementById("catinfo").innerHTML = CATS[state.cat].info;
   var list = DATA.filter(function(i){return i.cat===state.cat;});
@@ -485,13 +501,12 @@ async function handleRequestLedger(e){
 // 서버 연동 데이터 불러오기
 async function syncFromRelay(){
   try {
-    var deletedIds = new Set(JSON.parse(localStorage.getItem("board_deleted_ids") || "[]"));
     var res = await fetch(RELAY_URL + "/api/board/data");
     var json = await res.json();
     if(json.ok && json.data && json.data.items && json.data.items.length){
       var serverIds = new Set(json.data.items.map(function(x){return x.id;}));
       DATA = json.data.items.concat(DATA.filter(function(x){return !serverIds.has(x.id);}));
-      DATA = DATA.filter(function(x){return !deletedIds.has(x.id);});
+      DATA = filterDeleted(DATA);
       renderStats();
       render();
     }
