@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
-<title>종로구·중구 매물 보드 · 세움터 대장 연동</title>
+<title>네이버 매물보드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
@@ -110,7 +110,7 @@ footer{margin-top:28px;color:var(--muted);font-size:12.5px;line-height:1.7}
 <header><div class="inner">
   <div class="head-top">
     <div>
-      <h1>종로구·중구 매물 보드</h1>
+      <h1>네이버 매물보드</h1>
       <p class="sub">네이버부동산 매물과 세움터 건축물대장 PDF를 실시간 연동하는 사무실 공유 보드입니다.</p>
     </div>
     <a href="index.html" class="nav-link">🏛️ AI 비서실 가기 ↗</a>
@@ -138,10 +138,11 @@ footer{margin-top:28px;color:var(--muted);font-size:12.5px;line-height:1.7}
 <div class="controls">
   <div class="tabs" role="tablist" id="tabs"></div>
   <div class="row">
-    <div class="seg" id="guSeg" role="group" aria-label="구 필터">
-      <button data-gu="all" aria-pressed="true">전체 구</button>
-      <button data-gu="종로구" aria-pressed="false">종로구</button>
-      <button data-gu="중구" aria-pressed="false">중구</button>
+    <div class="seg" id="catSeg" role="group" aria-label="카테고리 필터">
+      <button data-cat="all" aria-pressed="true">전체 유형</button>
+      <button data-cat="hostel" aria-pressed="false">호스텔 임대</button>
+      <button data-cat="building" aria-pressed="false">건물 매매</button>
+      <button data-cat="motel" aria-pressed="false">모텔 매매</button>
     </div>
     <select id="sort" aria-label="정렬">
       <option value="priceAsc">가격 낮은 순</option>
@@ -296,14 +297,7 @@ function filterDeleted(arr){
 }
 DATA = filterDeleted(DATA);
 
-function firstCatWithItems(){
-  var keys = Object.keys(CATS);
-  for(var i=0;i<keys.length;i++){
-    if(DATA.some(function(d){return d.cat===keys[i];})) return keys[i];
-  }
-  return keys[0];
-}
-var state = {cat:firstCatWithItems(), gu:"all", sort:"priceAsc", q:""};
+var state = {cat:"all", gu:"all", sort:"priceAsc", q:""};
 
 function fmtMan(man){
   if(man >= 10000){
@@ -369,24 +363,39 @@ function renderStats(){
     }).join("") + '<div class="stat"><b>'+DATA.length+'건</b><span>전체</span></div>';
 }
 
+function getGuList(){
+  var base = ["종로구", "중구"];
+  DATA.forEach(function(i){
+    if(i.gu && base.indexOf(i.gu) < 0) base.push(i.gu);
+  });
+  return base;
+}
+
 function renderTabs(){
   DATA = filterDeleted(DATA);
-  var counts={}; DATA.forEach(function(i){counts[i.cat]=(counts[i.cat]||0)+1;});
-  document.getElementById("tabs").innerHTML = Object.keys(CATS).map(function(k){
-    return '<button class="tab" role="tab" data-cat="'+k+'" aria-selected="'+(state.cat===k)+'">'
-      + CATS[k].label + '<small>'+(counts[k]||0)+'건</small></button>';
+  var counts={}; DATA.forEach(function(i){counts[i.gu]=(counts[i.gu]||0)+1;});
+  var guList = getGuList();
+  var html = '<button class="tab" role="tab" data-gu="all" aria-selected="'+(state.gu==="all")+'">전체 구<small>'+DATA.length+'건</small></button>';
+  html += guList.map(function(g){
+    return '<button class="tab" role="tab" data-gu="'+esc(g)+'" aria-selected="'+(state.gu===g)+'">'
+      + esc(g) + '<small>'+(counts[g]||0)+'건</small></button>';
   }).join("");
+  document.getElementById("tabs").innerHTML = html;
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
-    b.onclick=function(){state.cat=b.dataset.cat; render();};
+    b.onclick=function(){state.gu=b.dataset.gu; render();};
   });
 }
 
 function render(){
   DATA = filterDeleted(DATA);
   renderTabs();
-  document.getElementById("catinfo").innerHTML = CATS[state.cat].info;
-  var list = DATA.filter(function(i){return i.cat===state.cat;});
+  var infoText = state.cat === "all"
+    ? "<b>구별 매물 목록</b> — 위 탭에서 구를 선택하고, 아래에서 매물 유형을 걸러 볼 수 있습니다."
+    : CATS[state.cat].info;
+  document.getElementById("catinfo").innerHTML = infoText;
+  var list = DATA.slice();
   if(state.gu!=="all") list=list.filter(function(i){return i.gu===state.gu;});
+  if(state.cat!=="all") list=list.filter(function(i){return i.cat===state.cat;});
   if(state.q){
     var q=state.q.toLowerCase();
     list=list.filter(function(i){
@@ -574,10 +583,10 @@ async function syncFromRelay(){
   }
 }
 
-Array.prototype.forEach.call(document.querySelectorAll("#guSeg button"),function(b){
+Array.prototype.forEach.call(document.querySelectorAll("#catSeg button"),function(b){
   b.onclick=function(){
-    state.gu=b.dataset.gu;
-    Array.prototype.forEach.call(document.querySelectorAll("#guSeg button"),function(x){
+    state.cat=b.dataset.cat;
+    Array.prototype.forEach.call(document.querySelectorAll("#catSeg button"),function(x){
       x.setAttribute("aria-pressed", x===b ? "true":"false");
     });
     render();
