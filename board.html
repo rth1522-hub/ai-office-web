@@ -184,6 +184,7 @@ var DATA = [
       ["해당층", "2~5층 (층별 14.1평)"],
       ["전용(합계)", "약 56.4평 (연면적 85.16평)"],
       ["평당 임대료", "약 13.3만원"],
+      ["권리금", "미확인 (없음 기준)"],
       ["에쿼티", "약 3.54억원"],
       ["용도", "제2종근린생활시설(사무실)"],
       ["용도지역", "일반상업지역"]
@@ -236,6 +237,7 @@ var DATA = [
       ["임대면적", "전용 38.2평"],
       ["층수", "5층 / 총 10층"],
       ["평당 임대료", "약 9.9만원"],
+      ["권리금", "없음"],
       ["에쿼티", "약 2.22억원"]
     ],
     station: "을지로3가역 8번 출구 도보 3분",
@@ -262,6 +264,7 @@ var DATA = [
       ["임대면적", "전용 41.5평"],
       ["층수", "7층 / 총 8층"],
       ["평당 임대료", "약 10.1만원"],
+      ["권리금", "없음"],
       ["에쿼티", "약 2.47억원"]
     ],
     station: "종로3가역 14번 출구 도보 1분",
@@ -319,6 +322,7 @@ function enrichHostelSpecs(it){
   var specs = (it.specs || []).slice();
   if(it.cat !== "hostel") return specs;
   var hasRentPerPyeong = specs.some(function(s){return /평당\s*임대료/.test(s[0]);});
+  var hasKeyMoney = specs.some(function(s){return /권리금/.test(s[0]);});
   var hasEquity = specs.some(function(s){return /에쿼티/.test(s[0]);});
   var area = Number(it.areaPyeong || 0);
   var rent = Number(it.monthlyRent || it.price || 0);
@@ -327,6 +331,16 @@ function enrichHostelSpecs(it){
   if(!hasRentPerPyeong && area > 0 && rent > 0){
     var rpp = Math.round((rent / area) * 10) / 10;
     specs.push(["평당 임대료", "약 " + rpp + "만원"]);
+  }
+  if(!hasKeyMoney){
+    var kmVal = it.keyMoney;
+    if(typeof kmVal === "number" && kmVal > 0){
+      specs.push(["권리금", fmtMan(kmVal)]);
+    } else if(it.hasKeyMoney === true || kmVal === "있음" || kmVal === "미정" || kmVal === "별도"){
+      specs.push(["권리금", "있음 (금액 미정)"]);
+    } else {
+      specs.push(["권리금", "없음"]);
+    }
   }
   if(!hasEquity && area > 0){
     var baseEq = deposit + Math.round(area * 450);
