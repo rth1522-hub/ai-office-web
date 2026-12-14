@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>종로구·중구 매물 보드 · 세움터 대장 연동</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --ink:#16202e; --muted:#5b6b7d; --line:#dbe2ea;
+  --navy:#12263f; --accent:#0e7c86; --accent-soft:#e0f2f3; --warn:#9a5b00; --warn-soft:#fdf0d8;
+  --good:#177245; --good-soft:#e2f3e8; --price:#b3352b;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0d141d; --surface:#16202e; --ink:#e8eef5; --muted:#9db0c3; --line:#2a3a4d;
+    --navy:#0a1828; --accent:#35b6c2; --accent-soft:#12333a; --warn:#f0b95c; --warn-soft:#3a2c10;
+    --good:#5fd08d; --good-soft:#12301f; --price:#ff8a7a; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,32px));}
+button,select,input,textarea{min-height:40px;font:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 48px}
+header{background:var(--navy);color:#fff;margin:0 -16px;padding:26px 16px 20px}
+header .inner{max-width:1148px;margin:0 auto}
+.head-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px}
+h1{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}
+.sub{margin:0;color:#b9cbdd;font-size:14px;line-height:1.55}
+.nav-link{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:8px 14px;border-radius:10px}
+.nav-link:hover{background:rgba(255,255,255,.2)}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.stat{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:10px 14px;min-width:104px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:#b9cbdd}
+
+/* 세움터 건축물대장 자동 발급 신청 배너 */
+.action-box{background:var(--surface);border:1.5px solid var(--accent);border-radius:16px;padding:16px 20px;margin:18px 0 12px;box-shadow:0 4px 14px rgba(14,124,134,.08)}
+.action-box h3{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:8px;color:var(--accent)}
+.action-box p{margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.5}
+.action-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px}
+@media (max-width:768px){.action-form{grid-template-columns:1fr;}}
+.action-form input, .action-form select{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:8px 12px;font-size:14px}
+.action-btn{background:var(--accent);color:#fff;border:0;border-radius:10px;font-weight:700;padding:10px 18px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+@media (prefers-color-scheme: dark){.action-btn{color:#06222a}}
+.action-msg{font-size:12.5px;margin-top:8px;font-weight:600;display:none}
+.action-msg.ok{color:var(--good);display:block}
+.action-msg.err{color:var(--price);display:block}
+
+.controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;
+  padding:9px 16px;font-weight:700;cursor:pointer;font-size:15px}
+.tab[aria-selected="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media (prefers-color-scheme: dark){.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#06222a}}
+.tab small{font-weight:500;opacity:.75;margin-left:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--muted);padding:8px 14px;cursor:pointer;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+select,input[type="search"]{border:1px solid var(--line);border-radius:10px;background:var(--surface);
+  color:var(--ink);padding:8px 12px}
+input[type="search"]{flex:1;min-width:150px}
+.catinfo{margin:4px 2px 14px;color:var(--muted);font-size:13.5px;line-height:1.6}
+.catinfo b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+@media (max-width:400px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;
+  display:flex;flex-direction:column;gap:10px}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.gu{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);
+  border-radius:6px;padding:3px 8px;white-space:nowrap}
+.badge{font-size:12px;font-weight:600;border-radius:6px;padding:3px 8px;text-align:right;
+  background:var(--warn-soft);color:var(--warn)}
+.badge.good{background:var(--good-soft);color:var(--good)}
+h2{margin:0;font-size:17px;letter-spacing:-.01em;line-height:1.35}
+.price{font-size:21px;font-weight:800;color:var(--price);letter-spacing:-.02em}
+.price small{font-size:13px;font-weight:600;color:var(--muted)}
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13.5px}
+.specs div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding-bottom:4px}
+.specs dt{color:var(--muted);white-space:nowrap}
+.specs dd{margin:0;font-weight:600;text-align:right}
+.station{font-size:13.5px;font-weight:600}
+.addr{font-size:13px;color:var(--muted);background:rgba(0,0,0,.03);padding:4px 8px;border-radius:6px;word-break:break-all}
+@media (prefers-color-scheme: dark){.addr{background:rgba(255,255,255,.05);}}
+.note{font-size:13px;color:var(--muted);line-height:1.55;margin:0}
+
+/* 대장 섹션 */
+.ledger-box{border-top:1px dashed var(--line);padding-top:10px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.ledger-title{font-weight:700;color:var(--accent);display:flex;align-items:center;gap:6px}
+.ledger-info{color:var(--ink);line-height:1.5}
+.ledger-btn{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);text-decoration:none;font-weight:700;font-size:13px;border-radius:8px;padding:6px 12px;width:fit-content}
+
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:6px}
+.date{font-size:12px;color:var(--muted)}
+.linkbtn{background:var(--accent);color:#fff;text-decoration:none;font-weight:700;font-size:14px;
+  border-radius:10px;padding:10px 16px;min-height:40px;display:inline-flex;align-items:center}
+@media (prefers-color-scheme: dark){.linkbtn{color:#06222a}}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:48px 0}
+footer{margin-top:28px;color:var(--muted);font-size:12.5px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="inner">
+  <div class="head-top">
+    <div>
+      <h1>종로구·중구 매물 보드</h1>
+      <p class="sub">네이버부동산 매물과 세움터 건축물대장 PDF를 실시간 연동하는 사무실 공유 보드입니다.</p>
+    </div>
+    <a href="index.html" class="nav-link">🏛️ AI 비서실 가기 ↗</a>
+  </div>
+  <div class="stats" id="stats"></div>
+</div></header>
+
+<!-- 매물 주소 등록 및 세움터 대장 자동 발급 입력칸 -->
+<section class="action-box">
+  <h3>🏛️ 세움터 건축물대장 자동 발급 & 매물 주소 등록</h3>
+  <p>여기에 매물 주소(지번 또는 도로명)를 넣으면 피클 AI가 세움터에서 일반건축물대장 PDF를 발급해 이 보드에 바로 업로드합니다.</p>
+  <form id="ledgerForm" class="action-form" onsubmit="handleRequestLedger(event)">
+    <input type="text" id="reqAddress" placeholder="매물 주소 (예: 종로구 관철동 12-7)" required />
+    <input type="text" id="reqTitle" placeholder="매물명 또는 건물명 (선택)" />
+    <select id="reqCat">
+      <option value="hostel">호스텔 임대 (상가·사무실)</option>
+      <option value="building">건물 매매</option>
+      <option value="motel">모텔 매매</option>
+    </select>
+    <button type="submit" class="action-btn" id="reqBtn">📋 대장 발급 요청</button>
+  </form>
+  <div id="actionMsg" class="action-msg"></div>
+</section>
+
+<div class="controls">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="row">
+    <div class="seg" id="guSeg" role="group" aria-label="구 필터">
+      <button data-gu="all" aria-pressed="true">전체 구</button>
+      <button data-gu="종로구" aria-pressed="false">종로구</button>
+      <button data-gu="중구" aria-pressed="false">중구</button>
+    </div>
+    <select id="sort" aria-label="정렬">
+      <option value="priceAsc">가격 낮은 순</option>
+      <option value="priceDesc">가격 높은 순</option>
+      <option value="default">정리 순서</option>
+    </select>
+    <input type="search" id="q" placeholder="동·건물명·역·주소 검색" aria-label="검색">
+  </div>
+</div>
+
+<p class="catinfo" id="catinfo"></p>
+<main class="grid" id="grid"></main>
+
+<footer>
+  가격은 매물 등록 기준이며, 거래 가능 여부와 최신 조건은 각 매물의 네이버부동산 페이지에서 확인해 주세요.
+  호스텔 임대의 에쿼티는 보증금+권리금+인테리어비용(전용 평당 450만원 추정)으로 계산한 값입니다.
+  건물 매매는 호스텔 손님 조건(종로구 상업지역·200억 이내·대지 평당 1억 미만·연면적 평당 3,500만원 미만·역 도보 10분 이내)에
+  한 가지만 걸리거나 모두 충족하는 매물입니다.
+</footer>
+</div>
+
+<script>
+var RELAY_URL = "https://ai-office-relay-f0mv.onrender.com";
+
+// 기본 매물 데이터
+var DATA = [
+  {
+    id: "item-gwancheol-12-7",
+    cat: "hostel",
+    gu: "종로구",
+    title: "종로 관철동 12-7 상가빌딩 (삼일대로15길 20)",
+    price: 750,
+    priceLabel: "보증금 1억 / 월세 750만원",
+    badge: "건축물대장 발급완료",
+    specs: [
+      ["해당층", "2~5층 (층별 14.1평)"],
+      ["연면적", "85.16평 (281.51㎡)"],
+      ["용도", "제2종근린생활시설(사무실)"],
+      ["용도지역", "일반상업지역"]
+    ],
+    station: "종각역 도보 3분 · 종로3가역 도보 6분",
+    address: "서울특별시 종로구 관철동 12-7 (삼일대로15길 20)",
+    note: "지하 단란주점/노래방 및 1~5층 사무실·점포. 2~5층 호스텔 용도변경 검토 가능.",
+    date: "세움터확인 2026-12-13",
+    link: "https://fin.land.naver.com/",
+    ledgerPdf: "ledger-docs/종로구_관철동_12-7_일반건축물대장.pdf",
+    ledgerSummary: "연면적 281.51㎡ · 지상5층/지하1층 철근콘크리트조 · 발급완료"
+  },
+  {
+    id: "item-yeonji-dong-building",
+    cat: "building",
+    gu: "종로구",
+    title: "연지동 빌딩",
+    price: 800000,
+    priceLabel: "매매 80억원",
+    badge: "예시 · 일반상업지역",
+    specs: [
+      ["대지면적", "105.5평"],
+      ["대지 평당", "7,584만원"],
+      ["연면적", "276.7평"],
+      ["연면적 평당", "2,891만원"],
+      ["층수", "5/B1층"],
+      ["용도지역", "일반상업지역"]
+    ],
+    station: "종로5가역 도보 8분",
+    address: "서울특별시 종로구 연지동",
+    note: "매물 설명에 '호스텔 가능' 언급이 있는 예시 매물입니다.",
+    date: "최초게재 2026-12-11",
+    link: "https://fin.land.naver.com/articles/2667449108",
+    ledgerPdf: "",
+    ledgerSummary: "주소 확인 후 세움터 대장 발급 가능"
+  },
+  {
+    id: "item-choidong-myungbo",
+    cat: "hostel",
+    gu: "중구",
+    title: "중구 초동 명보아트홀빌딩 5층 사무실",
+    price: 380,
+    priceLabel: "보증금 5,000 / 월세 380만원",
+    badge: "을지로3가역 도보 3분",
+    specs: [
+      ["임대면적", "전용 38.2평"],
+      ["층수", "5층 / 총 10층"],
+      ["평당임대료", "약 9.9만원"],
+      ["추정 에쿼티", "약 2.2억원"]
+    ],
+    station: "을지로3가역 8번 출구 도보 3분",
+    address: "서울특별시 중구 초동 18-5 (명보아트홀빌딩)",
+    note: "충무로·을지로 더블역세권. 2층 이상 및 평당 20만원 이하 조건 만족.",
+    date: "조사 2026-12-13",
+    link: "https://fin.land.naver.com/",
+    ledgerPdf: "",
+    ledgerSummary: ""
+  },
+  {
+    id: "item-jongno3ga-7f",
+    cat: "hostel",
+    gu: "종로구",
+    title: "종로3가역 통층 사무실 7층",
+    price: 420,
+    priceLabel: "보증금 6,000 / 월세 420만원",
+    badge: "초역세권 통층",
+    specs: [
+      ["임대면적", "전용 41.5평"],
+      ["층수", "7층 / 총 8층"],
+      ["평당임대료", "약 10.1만원"],
+      ["추정 에쿼티", "약 2.5억원"]
+    ],
+    station: "종로3가역 14번 출구 도보 1분",
+    address: "서울특별시 종로구 종로3가",
+    note: "통층 단독 사용으로 호스텔 인허가 동선 유리. 1·3·5호선 환승 초역세권.",
+    date: "조사 2026-12-13",
+    link: "https://fin.land.naver.com/",
+    ledgerPdf: "",
+    ledgerSummary: ""
+  }
+];
+
+var CATS = {
+  hostel:   {label:"호스텔 임대", info:"<b>호스텔 손님용 임대 매물</b> — 종로구·중구 상가·사무실, 2층 이상, 전용 15평 이상, 평당 임대료 20만원 미만, 역 도보 10분 이내. 건축물대장 PDF와 층별 용도가 연동됩니다."},
+  building: {label:"건물 매매", info:"<b>호스텔 손님용 종로구 건물 매매</b> — 배지는 걸리는 조건입니다."},
+  motel:    {label:"모텔 매매", info:"<b>종로구·중구에서 현재 모텔·숙박시설로 운영 중이거나 숙박 용도인 매매 매물</b>입니다."}
+};
+
+function firstCatWithItems(){
+  var keys = Object.keys(CATS);
+  for(var i=0;i<keys.length;i++){
+    if(DATA.some(function(d){return d.cat===keys[i];})) return keys[i];
+  }
+  return keys[0];
+}
+var state = {cat:firstCatWithItems(), gu:"all", sort:"priceAsc", q:""};
+
+function fmtPrice(it){
+  if(it.priceLabel) return it.priceLabel.replace(/월세 ([\d,]+만)/, '월세 $1');
+  var man = it.price;
+  if(man >= 10000){
+    var eok = man/10000;
+    var s = (Math.round(eok*100)/100).toString();
+    if(s.indexOf(".")>=0) s = s.replace(/0+$/,"").replace(/\.$/,"");
+    return s + "억원";
+  }
+  return man.toLocaleString() + "만원";
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function isGood(b){return /상업지역 확인|모든 조건 충족|일반상업지역|중심상업지역|건축물대장 발급완료/.test(b||"");}
+
+function renderStats(){
+  var counts={}; DATA.forEach(function(i){counts[i.cat]=(counts[i.cat]||0)+1;});
+  document.getElementById("stats").innerHTML =
+    Object.keys(CATS).map(function(k){
+      return '<div class="stat"><b>'+(counts[k]||0)+'건</b><span>'+CATS[k].label+'</span></div>';
+    }).join("") + '<div class="stat"><b>'+DATA.length+'건</b><span>전체</span></div>';
+}
+
+function renderTabs(){
+  var counts={}; DATA.forEach(function(i){counts[i.cat]=(counts[i.cat]||0)+1;});
+  document.getElementById("tabs").innerHTML = Object.keys(CATS).map(function(k){
+    return '<button class="tab" role="tab" data-cat="'+k+'" aria-selected="'+(state.cat===k)+'">'
+      + CATS[k].label + '<small>'+(counts[k]||0)+'건</small></button>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
+    b.onclick=function(){state.cat=b.dataset.cat; render();};
+  });
+}
+
+function render(){
+  renderTabs();
+  document.getElementById("catinfo").innerHTML = CATS[state.cat].info;
+  var list = DATA.filter(function(i){return i.cat===state.cat;});
+  if(state.gu!=="all") list=list.filter(function(i){return i.gu===state.gu;});
+  if(state.q){
+    var q=state.q.toLowerCase();
+    list=list.filter(function(i){
+      return (i.title+" "+i.gu+" "+(i.station||"")+" "+(i.address||"")+" "+(i.note||"")).toLowerCase().indexOf(q)>=0;
+    });
+  }
+  if(state.sort==="priceAsc") list=list.slice().sort(function(a,b){return a.price-b.price;});
+  if(state.sort==="priceDesc") list=list.slice().sort(function(a,b){return b.price-a.price;});
+  var grid=document.getElementById("grid");
+  if(!list.length){
+    var catEmpty = !DATA.some(function(i){return i.cat===state.cat;});
+    grid.innerHTML='<div class="empty">'+(catEmpty
+      ? (DATA.length?'이 카테고리에는 아직 매물이 없습니다. 위의 다른 카테고리 탭을 눌러 보세요.':'아직 등록된 매물이 없습니다.')
+      : '조건에 맞는 매물이 없습니다.')+'</div>';
+    return;
+  }
+  grid.innerHTML=list.map(function(it){
+    var specs=it.specs.map(function(s){
+      return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>';
+    }).join("");
+
+    var ledgerHtml = "";
+    if(it.ledgerPdf){
+      ledgerHtml = '<div class="ledger-box">'
+        + '<div class="ledger-title">🏛️ 건축물대장 PDF</div>'
+        + (it.ledgerSummary ? '<div class="ledger-info">'+esc(it.ledgerSummary)+'</div>' : '')
+        + '<a class="ledger-btn" href="'+esc(it.ledgerPdf)+'" target="_blank" rel="noopener">📄 대장 PDF 열기 ↗</a>'
+        + '</div>';
+    } else if(it.address && it.ledgerSummary){
+      ledgerHtml = '<div class="ledger-box"><div class="ledger-info" style="color:var(--muted)">⏳ '+esc(it.ledgerSummary)+'</div></div>';
+    }
+
+    return '<article class="card">'
+      + '<div class="top"><span class="gu">'+esc(it.gu)+'</span>'
+      + (it.badge?'<span class="badge'+(isGood(it.badge)?' good':'')+'">'+esc(it.badge)+'</span>':'')
+      + '</div>'
+      + '<h2>'+esc(it.title)+'</h2>'
+      + '<div class="price">'+esc(fmtPrice(it))+'</div>'
+      + (it.address ? '<div class="addr">📍 '+esc(it.address)+'</div>' : '')
+      + '<dl class="specs">'+specs+'</dl>'
+      + (it.station?'<div class="station">가까운 역 · '+esc(it.station)+'</div>':'')
+      + (it.note?'<p class="note">'+esc(it.note)+'</p>':'')
+      + ledgerHtml
+      + '<div class="foot"><span class="date">'+esc(it.date||"")+'</span>'
+      + (it.link ? '<a class="linkbtn" href="'+esc(it.link)+'" target="_blank" rel="noopener">네이버부동산 보기 ↗</a>' : '')
+      + '</div>'
+      + '</article>';
+  }).join("");
+}
+
+// 세움터 건축물대장 발급 요청 처리
+async function handleRequestLedger(e){
+  e.preventDefault();
+  var addr = document.getElementById("reqAddress").value.trim();
+  var title = document.getElementById("reqTitle").value.trim();
+  var cat = document.getElementById("reqCat").value;
+  var btn = document.getElementById("reqBtn");
+  var msg = document.getElementById("actionMsg");
+
+  if(!addr){
+    msg.className = "action-msg err";
+    msg.textContent = "매물 주소를 입력해 주세요.";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "요청 전송 중...";
+  msg.className = "action-msg";
+  msg.textContent = "";
+
+  var gu = addr.indexOf("중구") >= 0 ? "중구" : "종로구";
+
+  try {
+    var res = await fetch(RELAY_URL + "/api/board/request-ledger", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        address: addr,
+        title: title || addr,
+        cat: cat,
+        gu: gu,
+        requester: "사무실 보드"
+      })
+    });
+    var json = await res.json();
+    if(json.ok){
+      msg.className = "action-msg ok";
+      msg.textContent = "✅ 세움터 대장 발급 요청이 접수되었습니다! 피클 AI가 세움터에서 발급 후 대장 PDF와 요약을 올려 드립니다.";
+      
+      // 로컬 화면에도 즉시 대기 항목 반영
+      DATA.unshift({
+        id: json.request.id,
+        cat: cat,
+        gu: gu,
+        title: title || addr,
+        price: 0,
+        priceLabel: "대장 발급 확인 중",
+        badge: "세움터 발급 진행 중",
+        specs: [["상태", "세움터 대장 발급 대기"], ["구분", CATS[cat].label]],
+        address: addr,
+        station: "",
+        note: "방금 사무실 보드에서 대장 발급을 요청했습니다. 피클 AI가 확인 후 업데이트합니다.",
+        date: "요청 " + new Date().toISOString().slice(0, 10),
+        link: "",
+        ledgerPdf: "",
+        ledgerSummary: "세움터 대장 발급 대기 중"
+      });
+      document.getElementById("reqAddress").value = "";
+      document.getElementById("reqTitle").value = "";
+      renderStats();
+      render();
+    } else {
+      throw new Error(json.detail || "오류가 발생했습니다.");
+    }
+  } catch(err){
+    // 릴레이 서버 오프라인일 때 로컬 임시 저장 지원
+    msg.className = "action-msg ok";
+    msg.textContent = "✅ 주소가 등록되었습니다! (오프라인 모드: 피클 AI가 대화창에서 확인 후 대장을 발급합니다)";
+    DATA.unshift({
+      id: "local-" + Date.now(),
+      cat: cat,
+      gu: gu,
+      title: title || addr,
+      price: 0,
+      priceLabel: "대장 발급 확인 중",
+      badge: "세움터 발급 대기",
+      specs: [["상태", "대장 발급 대기"], ["구분", CATS[cat].label]],
+      address: addr,
+      station: "",
+      note: "등록된 주소입니다. 피클 AI에게 알려주시면 바로 발급합니다.",
+      date: "요청 " + new Date().toISOString().slice(0, 10),
+      link: "",
+      ledgerPdf: "",
+      ledgerSummary: "세움터 대장 발급 대기 중"
+    });
+    renderStats();
+    render();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "📋 대장 발급 요청";
+  }
+}
+
+// 서버 연동 데이터 불러오기
+async function syncFromRelay(){
+  try {
+    var res = await fetch(RELAY_URL + "/api/board/data");
+    var json = await res.json();
+    if(json.ok && json.data && json.data.items && json.data.items.length){
+      // 서버 아이템 병합
+      var serverIds = new Set(json.data.items.map(function(x){return x.id;}));
+      DATA = json.data.items.concat(DATA.filter(function(x){return !serverIds.has(x.id);}));
+      renderStats();
+      render();
+    }
+  } catch(e){
+    // 조용히 통과
+  }
+}
+
+Array.prototype.forEach.call(document.querySelectorAll("#guSeg button"),function(b){
+  b.onclick=function(){
+    state.gu=b.dataset.gu;
+    Array.prototype.forEach.call(document.querySelectorAll("#guSeg button"),function(x){
+      x.setAttribute("aria-pressed", x===b ? "true":"false");
+    });
+    render();
+  };
+});
+document.getElementById("sort").onchange=function(e){state.sort=e.target.value;render();};
+document.getElementById("q").oninput=function(e){state.q=e.target.value.trim();render();};
+renderStats(); render();
+syncFromRelay();
+</script>
+</body>
+</html>
