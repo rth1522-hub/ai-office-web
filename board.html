@@ -551,7 +551,7 @@ function render(){
     }
 
     var flyerHtml = "";
-    if(it.id === "req-3c154c8d" || it.flyerJpg){
+    if(it.id === "req-3c154c8d" || (it.badge && it.badge.indexOf("테스트") !== -1) || (it.title && it.title.indexOf("테스트") !== -1) || it.flyerJpg){
       var uploadedCount = (flyerPhotosMap[it.id] || []).length;
       var isFlyerReq = !!m.flyerRequested && !it.flyerJpg;
       var uploadLabel = uploadedCount > 0 ? ("📷 사진 " + uploadedCount + "장 선택됨") : "📷 사진 업로드";
