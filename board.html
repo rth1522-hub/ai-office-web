@@ -386,9 +386,29 @@ function renderTabs(){
   });
 }
 
+function renderCatSeg(){
+  var base = state.gu === "all" ? DATA : DATA.filter(function(i){return i.gu===state.gu;});
+  var counts = {hostel:0, building:0, motel:0};
+  base.forEach(function(i){counts[i.cat] = (counts[i.cat]||0)+1;});
+  var labels = {all:"전체 유형", hostel:"호스텔 임대", building:"건물 매매", motel:"모텔 매매"};
+  var keys = ["all","hostel","building","motel"];
+  var el = document.getElementById("catSeg");
+  el.innerHTML = keys.map(function(k){
+    var cnt = k === "all" ? base.length : (counts[k]||0);
+    return '<button data-cat="'+k+'" aria-pressed="'+(state.cat===k)+'">'+labels[k]+' '+cnt+'건</button>';
+  }).join("");
+  Array.prototype.forEach.call(el.querySelectorAll("button"),function(b){
+    b.onclick=function(){
+      state.cat=b.dataset.cat;
+      render();
+    };
+  });
+}
+
 function render(){
   DATA = filterDeleted(DATA);
   renderTabs();
+  renderCatSeg();
   var infoText = state.cat === "all"
     ? "<b>구별 매물 목록</b> — 위 탭에서 구를 선택하고, 아래에서 매물 유형을 걸러 볼 수 있습니다."
     : CATS[state.cat].info;
@@ -406,10 +426,7 @@ function render(){
   if(state.sort==="priceDesc") list=list.slice().sort(function(a,b){return b.price-a.price;});
   var grid=document.getElementById("grid");
   if(!list.length){
-    var catEmpty = !DATA.some(function(i){return i.cat===state.cat;});
-    grid.innerHTML='<div class="empty">'+(catEmpty
-      ? (DATA.length?'이 카테고리에는 아직 매물이 없습니다. 위의 다른 카테고리 탭을 눌러 보세요.':'아직 등록된 매물이 없습니다.')
-      : '조건에 맞는 매물이 없습니다.')+'</div>';
+    grid.innerHTML='<div class="empty">'+(DATA.length ? '선택한 구·유형 조건에 맞는 매물이 없습니다.' : '아직 등록된 매물이 없습니다.')+'</div>';
     return;
   }
   grid.innerHTML=list.map(function(it){
@@ -583,15 +600,6 @@ async function syncFromRelay(){
   }
 }
 
-Array.prototype.forEach.call(document.querySelectorAll("#catSeg button"),function(b){
-  b.onclick=function(){
-    state.cat=b.dataset.cat;
-    Array.prototype.forEach.call(document.querySelectorAll("#catSeg button"),function(x){
-      x.setAttribute("aria-pressed", x===b ? "true":"false");
-    });
-    render();
-  };
-});
 document.getElementById("sort").onchange=function(e){state.sort=e.target.value;render();};
 document.getElementById("q").oninput=function(e){state.q=e.target.value.trim();render();};
 renderStats(); render();
