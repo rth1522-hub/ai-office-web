@@ -87,6 +87,40 @@ h2{margin:0;font-size:17px;letter-spacing:-.01em;line-height:1.35}
 @media (prefers-color-scheme: dark){.addr{background:rgba(255,255,255,.05);}}
 .addr-input{border:none;background:transparent;color:var(--ink);font-size:13px;font-family:inherit;flex:1;min-width:0;padding:2px 4px;border-radius:4px}
 .addr-input:focus{outline:none;background:var(--surface);box-shadow:0 0 0 1px var(--accent)}
+
+/* ⚡ 1초 대장 / 📍 지번 추정 */
+.hub-actions{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.hub-btn{border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-family:inherit;font-size:12.5px;font-weight:700;line-height:1;min-height:36px;height:36px;border-radius:8px;padding:0 11px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.hub-btn.ghost{border-color:var(--line);background:var(--surface);color:var(--muted)}
+.hub-btn:disabled{opacity:.55;cursor:wait}
+@media (prefers-color-scheme: dark){.hub-btn{color:var(--accent);background:#123038;border-color:#2a6a72}}
+.hub-inline{font-size:12px;color:var(--muted);font-weight:600}
+.hub-inline.err{color:var(--price)}
+.hub-inline.ok{color:var(--good)}
+
+.hub-modal{position:fixed;inset:0;z-index:60;background:rgba(8,16,26,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.hub-modal[hidden]{display:none}
+.hub-sheet{background:var(--surface);color:var(--ink);border-radius:16px;width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 18px 48px rgba(0,0,0,.35);overflow:hidden}
+.hub-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.hub-head b{font-size:15.5px}
+.hub-x{border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:4px 8px;min-height:auto}
+.hub-body{padding:14px 16px 20px;overflow-y:auto;font-size:13.5px;line-height:1.55}
+.hub-sub{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+.hub-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 12px}
+.hub-kv dt{color:var(--muted);white-space:nowrap}
+.hub-kv dd{margin:0;font-weight:600}
+.hub-sec{font-weight:800;font-size:13px;color:var(--accent);margin:14px 0 6px}
+.hub-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hub-chip{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+@media (prefers-color-scheme: dark){.hub-chip{color:#8fe0e6;background:#123038}}
+.hub-note{margin-top:12px;padding:9px 11px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:12.5px;font-weight:600;line-height:1.5}
+.hub-cand{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.hub-cand b{font-size:13.5px}
+.hub-cand .meta{color:var(--muted);font-size:12px;margin:2px 0 6px}
+.hub-cand .score{font-weight:800;color:var(--price)}
+.hub-cand button{margin-top:6px}
+.hub-err{color:var(--price);font-weight:700}
+@media (max-width:520px){.hub-sheet{max-height:92vh}.hub-modal{align-items:flex-end;padding:0}.hub-sheet{border-radius:16px 16px 0 0;max-width:100%}}
 .addr-ledger-btn{border:none;background:var(--accent);color:#fff;font-family:inherit;font-size:12px;font-weight:700;line-height:1;min-height:40px;height:40px;border-radius:6px;padding:0 10px;cursor:pointer;white-space:nowrap;flex-shrink:0;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 .addr-ledger-btn.requested{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
 .addr-ledger-btn.done{background:var(--price);color:#fff}
@@ -166,6 +200,13 @@ footer{margin-top:28px;color:var(--muted);font-size:12.5px;line-height:1.7}
 
 <p class="catinfo" id="catinfo"></p>
 <main class="grid" id="grid"></main>
+
+<div class="hub-modal" id="hub-modal" hidden onclick="if(event.target===this)closeHubModal()">
+  <div class="hub-sheet" role="dialog" aria-modal="true" aria-labelledby="hub-modal-title">
+    <div class="hub-head"><b id="hub-modal-title">⚡ 1초 대장</b><button type="button" class="hub-x" onclick="closeHubModal()" aria-label="닫기">✕</button></div>
+    <div class="hub-body" id="hub-modal-body"></div>
+  </div>
+</div>
 
 <footer>
   가격은 매물 등록 기준이며, 거래 가능 여부와 최신 조건은 각 매물의 네이버부동산 페이지에서 확인해 주세요.
@@ -583,6 +624,11 @@ function render(){
       + '<h2>'+esc(it.title)+'</h2>'
       + '<div class="price">'+esc(fmtPrice(it))+'</div>'
       + '<div class="addr">📍 <input type="text" class="addr-input" id="addr-input-'+esc(it.id)+'" value="'+esc(addrVal)+'" placeholder="정확한 매물 주소 입력" oninput="saveAddressMeta(\''+esc(it.id)+'\', this.value)">'+ledgerBtnHtml+'</div>'
+      + '<div class="hub-actions">'
+      + '<button type="button" class="hub-btn" id="hub-btn-'+esc(it.id)+'" onclick="openLedgerPanel(\''+esc(it.id)+'\')">⚡ 1초 대장</button>'
+      + '<button type="button" class="hub-btn ghost" id="hub-est-btn-'+esc(it.id)+'" onclick="openEstimatePanel(\''+esc(it.id)+'\')">📍 지번 추정</button>'
+      + '<span class="hub-inline" id="hub-inline-'+esc(it.id)+'"></span>'
+      + '</div>'
       + '<dl class="specs">'+specs+'</dl>'
       + (it.station?'<div class="station">가까운 역 · '+esc(it.station)+'</div>':'')
       + (it.note?'<p class="note">'+esc(it.note)+'</p>':'')
@@ -812,6 +858,224 @@ async function handleRequestLedger(e){
   } finally {
     btn.disabled = false;
     btn.textContent = "📋 대장 발급 요청";
+  }
+}
+
+// ── ⚡ 1초 대장 / 📍 지번 추정 (건축HUB 건축물대장 API) ──────────────────
+var hubNotice = "위반건축물 표기는 공공데이터 API에 제공되지 않으므로 최종 계약 전 세움터 원본 발급으로 확인하세요.";
+var hubPickStore = {};
+
+function hubEsc(s){ return esc(s == null ? "" : String(s)); }
+function hubNum(v, unit){
+  if(v === null || v === undefined || v === "") return "-";
+  var n = Number(v);
+  if(!isFinite(n)) return hubEsc(v);
+  return (Math.round(n * 100) / 100).toLocaleString("ko-KR") + (unit || "");
+}
+function hubInline(id, text, cls){
+  var el = document.getElementById("hub-inline-" + id);
+  if(!el) return;
+  el.textContent = text || "";
+  el.className = "hub-inline" + (cls ? " " + cls : "");
+}
+function hubModalOpen(title, html){
+  document.getElementById("hub-modal-title").textContent = title;
+  document.getElementById("hub-modal-body").innerHTML = html;
+  document.getElementById("hub-modal").hidden = false;
+  document.body.style.overflow = "hidden";
+}
+function closeHubModal(){
+  document.getElementById("hub-modal").hidden = true;
+  document.body.style.overflow = "";
+}
+document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeHubModal(); });
+
+function hubPick(id, key){
+  var addr = hubPickStore[key];
+  if(!addr) return;
+  var el = document.getElementById("addr-input-" + id);
+  if(el) el.value = addr;
+  saveAddressMeta(id, addr);
+  var it = DATA.find(function(x){ return x.id === id; });
+  if(it) it.address = addr;
+  hubInline(id, "주소 저장됨", "ok");
+  closeHubModal();
+}
+function hubPickCandidate(id, idx){ hubPick(id, id + ":" + idx); }
+
+function hubErrorHtml(msg, extra){
+  return '<div class="hub-err">' + hubEsc(msg) + '</div>'
+    + '<p class="hub-sub" style="margin-top:8px">' + hubEsc(extra || "주소에 법정동(예: 연지동 62-2)을 함께 적으면 정확히 찾습니다.") + '</p>'
+    + '<div class="hub-note">' + hubEsc(hubNotice) + '</div>';
+}
+
+function renderLedgerHtml(j, id, addr){
+  if(!j.found){
+    return '<p class="hub-sub">' + hubEsc(addr) + '</p>'
+      + '<div class="hub-err">' + hubEsc(j.message || "건축물대장을 찾지 못했습니다.") + '</div>'
+      + '<div class="hub-note">' + hubEsc(j.notice || hubNotice) + '</div>';
+  }
+  var a = j.address || {};
+  var t = j.title || {};
+  hubPickStore[id] = a.fullJibun || addr;
+  var rows = [];
+  function row(k, v){ if(v !== null && v !== undefined && v !== "" && v !== "-") rows.push('<dt>' + hubEsc(k) + '</dt><dd>' + hubEsc(v) + '</dd>'); }
+  row("지번", a.fullJibun);
+  row("도로명", t.newPlatPlc);
+  row("건물명", t.bldNm);
+  row("대지면적", hubNum(t.platArea, "㎡"));
+  row("연면적", hubNum(t.totArea, "㎡"));
+  row("건축면적", hubNum(t.archArea, "㎡"));
+  row("건폐율/용적률", (t.bcRat != null ? t.bcRat + "%" : "-") + " / " + (t.vlRat != null ? t.vlRat + "%" : "-"));
+  row("층수", "지상 " + (t.grndFlrCnt || 0) + "층" + (t.ugrndFlrCnt ? " / 지하 " + t.ugrndFlrCnt + "층" : ""));
+  row("높이", hubNum(t.heit, "m"));
+  row("구조", (t.strctCdNm || "") + (t.etcStrct ? " (" + t.etcStrct + ")" : ""));
+  row("주용도", (t.mainPurpsCdNm || "") + (t.etcPurps ? " (" + t.etcPurps + ")" : ""));
+  row("사용승인일", t.useAprDay);
+  row("주차", t.totPkngCnt != null ? t.totPkngCnt + "대" : "");
+  row("승강기", t.rideUseElvtCnt ? t.rideUseElvtCnt + "대" : "");
+
+  var floors = (j.floors || []).map(function(f){
+    return '<span class="hub-chip">' + hubEsc(f.flrNoNm || "-") + ' · ' + hubEsc(f.mainPurpsCdNm || f.etcPurps || "-")
+      + (f.area ? ' · ' + hubNum(f.area, "㎡") : "") + '</span>';
+  }).join("");
+  var zones = (j.zones || []).map(function(z){ return '<span class="hub-chip">' + hubEsc(z.name) + '</span>'; }).join("");
+  var others = "";
+  var extra = "이 지번에 건축물 " + j.buildingCount + "동이 있습니다. 대표 건물(주건축물) 기준으로 표시했습니다.";
+
+  return '<p class="hub-sub">' + hubEsc(j.summary || "") + '</p>'
+    + '<dl class="hub-kv">' + rows.join("") + '</dl>'
+    + (floors ? '<div class="hub-sec">층별 개요</div><div class="hub-chips">' + floors + '</div>' : "")
+    + (zones ? '<div class="hub-sec">용도지역·지구</div><div class="hub-chips">' + zones + '</div>' : "")
+    + (j.buildingCount > 1 ? '<p class="hub-sub" style="margin-top:10px">' + hubEsc(extra) + '</p>' : "")
+    + '<div class="hub-note">' + hubEsc(j.notice || hubNotice) + '</div>'
+    + '<div class="hub-actions" style="margin-top:12px">'
+    + '<button type="button" class="hub-btn" onclick="hubPick(\'' + id + '\',\'' + id + '\')">이 지번을 주소칸에 넣기</button>'
+    + '<button type="button" class="hub-btn ghost" onclick="closeHubModal();openEstimatePanel(\'' + id + '\')">📍 지번 추정</button>'
+    + '</div>';
+}
+
+async function openLedgerPanel(id){
+  var item = DATA.find(function(x){ return x.id === id; }) || {};
+  var inputEl = document.getElementById("addr-input-" + id);
+  var addr = inputEl && inputEl.value.trim() ? inputEl.value.trim() : getEffectiveAddress(item);
+  if(!addr){
+    hubInline(id, "주소를 먼저 입력하세요", "err");
+    if(inputEl) inputEl.focus();
+    return;
+  }
+  saveAddressMeta(id, addr);
+  var btn = document.getElementById("hub-btn-" + id);
+  if(btn){ btn.disabled = true; btn.textContent = "조회 중…"; }
+  hubInline(id, "대장 조회 중…");
+  try{
+    var res = await fetch(RELAY_URL + "/api/board/lookup-ledger", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ address: addr })
+    });
+    var json = await res.json();
+    if(!res.ok) throw new Error(json.detail || "대장 조회에 실패했습니다.");
+    hubModalOpen("⚡ 1초 대장", renderLedgerHtml(json, id, addr));
+    hubInline(id, json.found ? ("대장 확인 " + (json.elapsedMs || 0) + "ms") : "대장 없음", json.found ? "ok" : "err");
+  }catch(e){
+    hubModalOpen("⚡ 1초 대장", hubErrorHtml(e.message || "대장 조회에 실패했습니다."));
+    hubInline(id, "조회 실패", "err");
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = "⚡ 1초 대장"; }
+  }
+}
+
+function hubParseArea(text){
+  var m = String(text || "").match(/([\d.]+)\s*(㎡|m2|제곱미터|평)/);
+  if(!m) return "";
+  var v = parseFloat(m[1]);
+  if(!isFinite(v)) return "";
+  if(m[2] === "평") v = v * 3.305785;
+  return String(Math.round(v * 100) / 100);
+}
+function hubParseDate(text){
+  var m = String(text || "").match(/(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);
+  if(!m) return "";
+  return m[1] + ("0" + m[2]).slice(-2) + ("0" + m[3]).slice(-2);
+}
+function parseSpecsForEstimate(item){
+  var out = {};
+  var rows = [];
+  try { rows = (enrichHostelSpecs(item) || []).slice(); } catch(e){ rows = []; }
+  rows = rows.concat(item.specs || []);
+  rows.forEach(function(r){
+    var label = String(r[0] || "");
+    var val = String(r[1] || "");
+    if(!val) return;
+    if(/대지/.test(label) && !out.platArea){ var pa = hubParseArea(val); if(pa) out.platArea = pa; }
+    if(/연면적|건축면적/.test(label) && !out.totArea){ var ta = hubParseArea(val); if(ta) out.totArea = ta; }
+    if(/층/.test(label) && out.grndFlrCnt === undefined){
+      var g = null, u = null;
+      var mg = val.match(/지상\s*(\d+)\s*층/); if(mg) g = +mg[1];
+      var mu = val.match(/지하\s*(\d+)\s*층/); if(mu) u = +mu[1];
+      if(g === null){ var mm = val.match(/(\d+)\s*\/\s*(\d+)\s*층/); if(mm) g = +mm[2]; }
+      if(g !== null || u !== null){
+        if(g !== null) out.grndFlrCnt = String(g);
+        if(u !== null) out.ugrndFlrCnt = String(u);
+      }
+    }
+    if(/사용승인|준공/.test(label) && !out.useAprDay){ var d = hubParseDate(val); if(d) out.useAprDay = d; }
+    if(/구조/.test(label) && !out.strct) out.strct = val;
+    if(/주용도|건물용도/.test(label) && !out.mainPurps) out.mainPurps = val;
+  });
+  return out;
+}
+
+function renderEstimateHtml(j, id){
+  if(!j.ok){ return hubErrorHtml(j.message || "지번을 추정하지 못했습니다."); }
+  var cands = j.candidates || [];
+  var head = j.confirmed
+    ? '<p class="hub-sub">🎯 스펙이 일치하는 건물을 찾았습니다 — ' + (j.scanned || 0) + '동 조회</p>'
+    : '<p class="hub-sub">확정 전 후보입니다 — ' + (j.scanned || 0) + '동 조회, 카드 주소를 참고하세요</p>';
+  var list = cands.map(function(c, i){
+    hubPickStore[id + ":" + i] = c.address || "";
+    return '<div class="hub-cand">'
+      + '<b>' + hubEsc(c.address || "-") + '</b> '
+      + '<span class="score">' + (c.score || 0) + '점</span>'
+      + '<div class="meta">' + hubEsc(c.road || "") + '</div>'
+      + '<div class="meta">' + hubEsc((c.matched || []).join(" · ") || "부분 일치") + '</div>'
+      + '<div class="meta">대지 ' + hubNum(c.platArea, "㎡") + ' · 연면적 ' + hubNum(c.totArea, "㎡")
+      + ' · 지상 ' + (c.grndFlrCnt || 0) + '층' + (c.ugrndFlrCnt ? '/지하 ' + c.ugrndFlrCnt + '층' : "")
+      + ' · ' + hubEsc(c.useAprDay || "-") + '</div>'
+      + '<button type="button" class="hub-btn" onclick="hubPickCandidate(\'' + id + '\',' + i + ')">이 지번 입력</button>'
+      + '</div>';
+  }).join("");
+  return head + (list || '<div class="hub-inline err">점수가 맞는 후보가 없습니다. 사용승인일·면적을 보드에 채워 두면 더 정확해집니다.</div>')
+    + '<div class="hub-note">' + hubEsc(j.notice || hubNotice) + '</div>';
+}
+
+async function openEstimatePanel(id){
+  var item = DATA.find(function(x){ return x.id === id; }) || {};
+  var inputEl = document.getElementById("addr-input-" + id);
+  var addr = (inputEl && inputEl.value.trim()) ? inputEl.value.trim() : getEffectiveAddress(item);
+  var btn = document.getElementById("hub-est-btn-" + id);
+  if(btn){ btn.disabled = true; btn.textContent = "추정 중…"; }
+  hubInline(id, "지번 추정 중…");
+  var payload = parseSpecsForEstimate(item);
+  payload.address = addr;
+  payload.gu = item.gu || "";
+  payload.title = item.title || "";
+  try{
+    var res = await fetch(RELAY_URL + "/api/board/estimate-address", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    var json = await res.json();
+    if(!res.ok) throw new Error(json.detail || "지번 추정에 실패했습니다.");
+    hubModalOpen("📍 지번 추정", renderEstimateHtml(json, id));
+    hubInline(id, json.confirmed ? "지번 확정" : ((json.candidates || []).length ? "후보 " + json.candidates.length + "개" : "후보 없음"), json.confirmed ? "ok" : "");
+  }catch(e){
+    hubModalOpen("📍 지번 추정", hubErrorHtml(e.message || "지번 추정에 실패했습니다.", addr ? "" : "주소칸에 동 이름(예: 연지동)을 먼저 넣어 주세요."));
+    hubInline(id, "추정 실패", "err");
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = "📍 지번 추정"; }
   }
 }
 
