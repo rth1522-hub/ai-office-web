@@ -926,7 +926,7 @@ function renderLedgerHtml(j, id, addr){
   row("대지면적", hubNum(t.platArea, "㎡"));
   row("연면적", hubNum(t.totArea, "㎡"));
   row("건축면적", hubNum(t.archArea, "㎡"));
-  row("건폐율/용적률", (t.bcRat != null ? t.bcRat + "%" : "-") + " / " + (t.vlRat != null ? t.vlRat + "%" : "-"));
+  row("건폐율/용적률", (t.bcRat != null || t.vlRat != null) ? ((t.bcRat != null ? t.bcRat + "%" : "-") + " / " + (t.vlRat != null ? t.vlRat + "%" : "-")) : "");
   row("층수", "지상 " + (t.grndFlrCnt || 0) + "층" + (t.ugrndFlrCnt ? " / 지하 " + t.ugrndFlrCnt + "층" : ""));
   row("높이", hubNum(t.heit, "m"));
   row("구조", (t.strctCdNm || "") + (t.etcStrct ? " (" + t.etcStrct + ")" : ""));
@@ -1014,7 +1014,11 @@ function parseSpecsForEstimate(item){
       var g = null, u = null;
       var mg = val.match(/지상\s*(\d+)\s*층/); if(mg) g = +mg[1];
       var mu = val.match(/지하\s*(\d+)\s*층/); if(mu) u = +mu[1];
-      if(g === null){ var mm = val.match(/(\d+)\s*\/\s*(\d+)\s*층/); if(mm) g = +mm[2]; }
+      if(g === null){ var mt = val.match(/총\s*(\d+)\s*층/); if(mt) g = +mt[1]; }
+      if(g === null){
+        var mm = val.match(/(\d+)\s*\/\s*B?(\d+)\s*층/);
+        if(mm){ g = +mm[1]; if(/B/i.test(mm[0])) u = +mm[2]; }
+      }
       if(g !== null || u !== null){
         if(g !== null) out.grndFlrCnt = String(g);
         if(u !== null) out.ugrndFlrCnt = String(u);
