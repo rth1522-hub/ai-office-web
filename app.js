@@ -63,7 +63,7 @@
       return `
         <div class="direct-card">
           <div class="direct-meta"><span>${who}</span><span>${status}</span></div>
-          ${qText ? `<div class="copy-wrap"><div class="direct-q copyable" data-copy="${escapeAttr(qText)}">${escapeHtml(qText)}</div>${copyMiniBtn()}</div>` : ""}
+          ${qText ? `<div class="copy-wrap"><div class="direct-q copyable" data-copy="${escapeAttr(qText)}">${escapeHtml(qText)}</div>${it.reply ? "" : copyMiniBtn()}</div>` : ""}
           ${renderAttachments(it.attachments)}
           ${it.reply ? `<div class="copy-wrap"><div class="direct-a copyable" data-copy="${escapeAttr(it.reply)}">${escapeHtml(it.reply)}</div>${copyMiniBtn()}</div>` : ""}
         </div>
@@ -753,8 +753,12 @@
 
   document.addEventListener("mouseup", () => { if (press) endPress(); });
 
-  // 드래그로 직접 선택하려는 경우 길게 누르기 복사를 양보한다
-  document.addEventListener("selectstart", () => { if (press && press.kind === "mouse") cancelPress(); });
+  // 드래그로 직접 선택하려는 경우(선택 영역이 생기면) 길게 누르기 복사를 양보한다
+  document.addEventListener("selectionchange", () => {
+    if (!press || press.kind !== "mouse" || press.fired) return;
+    const sel = document.getSelection && document.getSelection();
+    if (sel && !sel.isCollapsed && String(sel).length > 0) cancelPress();
+  });
 
   window.addEventListener("scroll", () => { if (press) cancelPress(); }, true);
   window.addEventListener("wheel", () => { if (press) cancelPress(); }, { passive: true });
