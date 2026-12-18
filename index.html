@@ -85,9 +85,19 @@
           </div>
         </div>
         <div id="mode-hint" class="mode-hint">메타 뮤즈에게 1회 질문을 보냅니다.</div>
+        <div id="attach-queue" class="attach-queue hidden"></div>
         <form id="room-form" class="composer">
-          <input id="room-input" type="text" placeholder="메시지를 입력하세요..." required />
-          <button type="submit" class="send-btn">전송</button>
+          <div class="attach-wrap">
+            <button type="button" id="btn-attach" class="attach-btn" title="사진·영상·파일 첨부" aria-label="사진·영상·파일 첨부">＋</button>
+            <div id="attach-menu" class="attach-menu hidden">
+              <button type="button" class="attach-opt" data-pick="media">🖼️ 사진·영상</button>
+              <button type="button" class="attach-opt" data-pick="file">📄 파일</button>
+            </div>
+            <input id="file-media" class="hidden" type="file" accept="image/*,video/*" multiple />
+            <input id="file-any" class="hidden" type="file" multiple />
+          </div>
+          <input id="room-input" type="text" placeholder="메시지를 입력하세요..." />
+          <button type="submit" class="send-btn" id="room-send">전송</button>
         </form>
       </div>
     </section>
