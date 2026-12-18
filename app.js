@@ -63,9 +63,9 @@
       return `
         <div class="direct-card">
           <div class="direct-meta"><span>${who}</span><span>${status}</span></div>
-          ${qText ? `<div class="direct-q">${escapeHtml(qText)}</div>` : ""}
+          ${qText ? `<div class="copy-wrap"><div class="direct-q copyable" data-copy="${escapeAttr(qText)}">${escapeHtml(qText)}</div>${copyMiniBtn()}</div>` : ""}
           ${renderAttachments(it.attachments)}
-          ${it.reply ? `<div class="direct-a">${escapeHtml(it.reply)}</div>` : ""}
+          ${it.reply ? `<div class="copy-wrap"><div class="direct-a copyable" data-copy="${escapeAttr(it.reply)}">${escapeHtml(it.reply)}</div>${copyMiniBtn()}</div>` : ""}
         </div>
       `;
     }).join("");
@@ -96,8 +96,8 @@
         html.push(`
           <div class="msg-row me">
             <div class="msg-col">
-              <div class="sender">${badgeText}<span>나</span></div>
-              ${qText ? `<div class="bubble me">${escapeHtml(qText)}</div>` : ""}
+              <div class="sender">${badgeText}<span>나</span>${qText ? copyMiniBtn() : ""}</div>
+              ${qText ? `<div class="bubble me copyable" data-copy="${escapeAttr(qText)}">${escapeHtml(qText)}</div>` : ""}
               ${renderAttachments(it.attachments)}
             </div>
           </div>
@@ -117,8 +117,8 @@
           <div class="msg-row">
             <div class="avatar ${cls}">${avatar}</div>
             <div class="msg-col">
-              <div class="sender"><span>${name}</span>${badgeText}</div>
-              <div class="bubble ${cls}">${escapeHtml(it.reply)}</div>
+              <div class="sender"><span>${name}</span>${badgeText}${copyMiniBtn()}</div>
+              <div class="bubble ${cls} copyable" data-copy="${escapeAttr(it.reply)}">${escapeHtml(it.reply)}</div>
             </div>
           </div>
         `);
@@ -134,6 +134,15 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function escapeAttr(str) {
+    return escapeHtml(str).replace(/'/g, "&#39;");
+  }
+
+  // small "복사" chip rendered in the sender / meta row of each bubble
+  function copyMiniBtn() {
+    return `<button type="button" class="copy-mini" aria-label="말풍선 내용 복사">복사</button>`;
   }
 
   // ---------------------------------------------------------------- attachments
@@ -557,6 +566,223 @@
       if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
     });
   }
+
+  // ---------------------------------------------------------------- long-press copy
+  // 길게 누르면(450ms) 말풍선 본문 전체를 클립보드로 복사한다.
+  const LONG_PRESS_MS = 450;
+  const MOVE_TOLERANCE = 10;
+  const NO_PRESS_SEL = "a, video, audio, button, input, textarea, select, label, .att-list, .copy-mini";
+
+  let press = null;
+  let toastTimer = null;
+  let suppressClickUntil = 0;
+  let lastTouchAt = 0;
+
+  function copyTargetOf(node) {
+    const start = node && node.nodeType === 3 ? node.parentElement : node;
+    if (!start || !start.closest) return null;
+    if (start.closest(NO_PRESS_SEL)) return null;
+    return start.closest(".copyable");
+  }
+
+  function showCopyToast(msg, ok) {
+    let el = document.getElementById("copy-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "copy-toast";
+      el.className = "copy-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.toggle("err", ok === false);
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1900);
+  }
+
+  function flashCopied(el) {
+    if (!el) return;
+    el.classList.remove("copied");
+    void el.offsetWidth;
+    el.classList.add("copied");
+    setTimeout(() => el.classList.remove("copied"), 720);
+  }
+
+  // iOS/Android 웹뷰·비보안 컨텍스트용 폴백
+  function legacyCopy(text) {
+    let ok = false;
+    let ta = null;
+    try {
+      ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.setAttribute("aria-hidden", "true");
+      ta.style.position = "fixed";
+      ta.style.top = "0";
+      ta.style.left = "0";
+      ta.style.width = "1px";
+      ta.style.height = "1px";
+      ta.style.opacity = "0";
+      ta.style.fontSize = "16px";
+      ta.style.border = "0";
+      ta.style.padding = "0";
+      document.body.appendChild(ta);
+      const sel = document.getSelection && document.getSelection();
+      const saved = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+      ta.focus({ preventScroll: true });
+      ta.select();
+      if (typeof ta.setSelectionRange === "function") ta.setSelectionRange(0, String(text).length);
+      ok = document.execCommand("copy");
+      if (saved && sel) {
+        sel.removeAllRanges();
+        sel.addRange(saved);
+      }
+    } catch (_) {
+      ok = false;
+    }
+    if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+    return ok;
+  }
+
+  function copyFrom(el, onResult) {
+    if (!el) return;
+    const raw = el.dataset && el.dataset.copy != null ? el.dataset.copy : (el.textContent || "");
+    const text = String(raw);
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      if (onResult) onResult(ok);
+      if (ok) {
+        showCopyToast("말풍선 내용이 복사됐어요");
+        flashCopied(el);
+      } else {
+        showCopyToast("복사하지 못했어요. 본문을 직접 길게 눌러 선택해 주세요.", false);
+      }
+    };
+    if (!text.trim()) {
+      settled = true;
+      showCopyToast("복사할 내용이 없어요", false);
+      return;
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => finish(true),
+          () => finish(legacyCopy(text))
+        );
+        return;
+      }
+    } catch (_) { /* 아래 폴백으로 */ }
+    finish(legacyCopy(text));
+  }
+
+  function beginPress(el, x, y, kind) {
+    cancelPress();
+    const p = { el, x, y, kind, fired: false, copyOk: null, timer: null };
+    press = p;
+    el.classList.add("pressing");
+    p.timer = setTimeout(() => {
+      if (press !== p) return;
+      p.fired = true;
+      el.classList.remove("pressing");
+      suppressClickUntil = Date.now() + 900;
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+      copyFrom(el, (ok) => { if (press === p) p.copyOk = ok; });
+    }, LONG_PRESS_MS);
+  }
+
+  function endPress() {
+    const p = press;
+    if (!p) return;
+    clearTimeout(p.timer);
+    p.el.classList.remove("pressing");
+    press = null;
+    if (!p.fired) return;
+    suppressClickUntil = Date.now() + 900;
+    // 타이머 시점에 클립보드가 막혔던 경우(iOS 등) 손을 뗀 제스처 안에서 한 번 더 시도
+    if (p.copyOk === false) copyFrom(p.el);
+  }
+
+  function cancelPress() {
+    if (!press) return;
+    clearTimeout(press.timer);
+    press.el.classList.remove("pressing");
+    press = null;
+  }
+
+  document.addEventListener("touchstart", (e) => {
+    lastTouchAt = Date.now();
+    if (e.touches && e.touches.length > 1) { cancelPress(); return; }
+    const el = copyTargetOf(e.target);
+    if (!el) { cancelPress(); return; }
+    const t = (e.touches && e.touches[0]) || e;
+    beginPress(el, t.clientX, t.clientY, "touch");
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (!press) return;
+    const t = e.touches && e.touches[0];
+    if (!t || Math.abs(t.clientX - press.x) > MOVE_TOLERANCE || Math.abs(t.clientY - press.y) > MOVE_TOLERANCE) cancelPress();
+  }, { passive: true });
+
+  document.addEventListener("touchend", () => {
+    lastTouchAt = Date.now();
+    if (press) endPress();
+  }, { passive: true });
+
+  document.addEventListener("touchcancel", () => {
+    lastTouchAt = Date.now();
+    cancelPress();
+  }, { passive: true });
+
+  document.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    if (Date.now() - lastTouchAt < 800) return; // 터치 뒤 따라오는 합성 마우스 이벤트는 무시
+    const el = copyTargetOf(e.target);
+    if (!el) { cancelPress(); return; }
+    beginPress(el, e.clientX, e.clientY, "mouse");
+  });
+
+  document.addEventListener("mousemove", (e) => {
+    if (!press || press.kind !== "mouse") return;
+    if (Math.abs(e.clientX - press.x) > MOVE_TOLERANCE || Math.abs(e.clientY - press.y) > MOVE_TOLERANCE) cancelPress();
+  });
+
+  document.addEventListener("mouseup", () => { if (press) endPress(); });
+
+  // 드래그로 직접 선택하려는 경우 길게 누르기 복사를 양보한다
+  document.addEventListener("selectstart", () => { if (press && press.kind === "mouse") cancelPress(); });
+
+  window.addEventListener("scroll", () => { if (press) cancelPress(); }, true);
+  window.addEventListener("wheel", () => { if (press) cancelPress(); }, { passive: true });
+
+  // 길게 눌러 복사한 직후의 탭/클릭은 삼킨다
+  document.addEventListener("click", (e) => {
+    if (Date.now() >= suppressClickUntil) return;
+    const el = e.target && e.target.closest && e.target.closest(".copyable");
+    if (!el) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+
+  document.addEventListener("contextmenu", (e) => {
+    if (Date.now() >= suppressClickUntil) return;
+    if (e.target && e.target.closest && e.target.closest(".copyable")) e.preventDefault();
+  });
+
+  // 작은 "복사" 버튼
+  document.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest && e.target.closest(".copy-mini");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const scope = btn.closest(".msg-col, .copy-wrap, .direct-card");
+    const target = scope && scope.querySelector(".copyable");
+    copyFrom(target);
+  });
 
   $("btn-clear-view").addEventListener("click", () => {
     hiddenCutoff = lastItems.length;
